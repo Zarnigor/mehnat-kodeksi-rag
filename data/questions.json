@@ -1,0 +1,22 @@
+[
+  {"q_id": 1, "type": "baseline", "question": "Ishga olayotganda sinov muddati qancha bo'lishi mumkin?", "expected_ids": ["mk-130", "mk-129"]},
+  {"q_id": 2, "type": "hard", "trick": "russian", "question": "Испытательный срок при приёме на работу сколько максимум?", "expected_ids": ["mk-130"]},
+  {"q_id": 3, "type": "baseline", "question": "Haftasiga necha soat ishlash normal hisoblanadi?", "expected_ids": ["mk-182"]},
+  {"q_id": 4, "type": "hard", "trick": "colloquial", "question": "Kechki 10 dan ertalabgacha smenada turaman, mening ish soatim boshqalarnikidan kammi?", "expected_ids": ["mk-188"]},
+  {"q_id": 5, "type": "hard", "trick": "mixed_ru_uz", "question": "Nochnoy smenaga doplata qilinadimi?", "expected_ids": ["mk-264"]},
+  {"q_id": 6, "type": "baseline", "question": "Yillik ta'til eng kamida necha kun bo'ladi?", "expected_ids": ["mk-217"]},
+  {"q_id": 7, "type": "hard", "trick": "cyrillic", "question": "Йиллик отпуск кимларга кўпроқ берилади?", "expected_ids": ["mk-218"]},
+  {"q_id": 8, "type": "hard", "trick": "colloquial", "question": "Bola kutayapman, tug'ruqdan oldin va keyin qancha uyda o'tirsam bo'ladi?", "expected_ids": ["mk-404"]},
+  {"q_id": 9, "type": "baseline", "question": "Asosiy ishimdan tashqari yana bir joyda ishlasam bo'ladimi?", "expected_ids": ["mk-432", "mk-433"]},
+  {"q_id": 10, "type": "hard", "trick": "mixed_en_uz", "question": "Remote ishlash yoki work from home qonuniy rasmiylashtiriladimi?", "expected_ids": ["mk-452", "mk-453"]},
+  {"q_id": 11, "type": "baseline", "question": "Maosh qaysi muddatlarda berilishi kerak?", "expected_ids": ["mk-253"]},
+  {"q_id": 12, "type": "hard", "trick": "scenario", "question": "Direktor ertaga kelma dedi, oldindan aytishi shart emasmidi?", "expected_ids": ["mk-165"]},
+  {"q_id": 13, "type": "baseline", "question": "Ishdan bo'shatilganda kompensatsiya puli to'lanadimi?", "expected_ids": ["mk-173"]},
+  {"q_id": 14, "type": "hard", "trick": "typos", "question": "uz xohishim bn ketmoqchi edm, zayavleniyani qaytib olsam boladimi", "expected_ids": ["mk-160"]},
+  {"q_id": 15, "type": "baseline", "question": "Qanday hollarda xodim ishga qo'yilmaydi va ishdan chetlatiladi?", "expected_ids": ["mk-151"]},
+  {"q_id": 16, "type": "hard", "trick": "scenario", "question": "Navro'z arafasida ham to'liq 8 soat ishlashim kerakmi?", "expected_ids": ["mk-187"]},
+  {"q_id": 17, "type": "baseline", "question": "Ish beruvchi meni ortiqcha soat ishlashga majburlay oladimi?", "expected_ids": ["mk-189"]},
+  {"q_id": 18, "type": "hard", "trick": "russian", "question": "Когда работник несёт полную материальную ответственность?", "expected_ids": ["mk-341"]},
+  {"q_id": 19, "type": "baseline", "question": "Mehnat daftarchasi hali ham kerakmi?", "expected_ids": ["mk-125"]},
+  {"q_id": 20, "type": "hard", "trick": "euphemism", "question": "Boshlig'im menga yoqmaydigan noo'rin gaplar aytib, tegajog'lik qilyapti, qonun himoya qiladimi?", "expected_ids": ["mk-8-1"]}
+]

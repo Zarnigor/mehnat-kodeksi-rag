@@ -1,0 +1,6 @@
+sentence-transformers>=3.3
+qdrant-client>=1.13
+weaviate-client>=4.10
+pymilvus>=2.5
+rank-bm25>=0.2.2
+numpy

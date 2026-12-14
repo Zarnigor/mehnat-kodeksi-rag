@@ -1,0 +1,772 @@
+{
+  "bm25": [
+    {
+      "q_id": 1,
+      "type": "baseline",
+      "trick": null,
+      "retrieved": [
+        "mk-130",
+        "mk-496",
+        "mk-132",
+        "mk-129",
+        "mk-492"
+      ],
+      "expected": [
+        "mk-130",
+        "mk-129"
+      ],
+      "ms": 0.8105410088319331,
+      "recall": 1.0,
+      "hit": 1.0,
+      "mrr": 1.0
+    },
+    {
+      "q_id": 2,
+      "type": "hard",
+      "trick": "russian",
+      "retrieved": [
+        "mk-1",
+        "mk-2",
+        "mk-3",
+        "mk-4",
+        "mk-5"
+      ],
+      "expected": [
+        "mk-130"
+      ],
+      "ms": 0.5665409844368696,
+      "recall": 0.0,
+      "hit": 0.0,
+      "mrr": 0.0
+    },
+    {
+      "q_id": 3,
+      "type": "baseline",
+      "trick": null,
+      "retrieved": [
+        "mk-182",
+        "mk-184",
+        "mk-189",
+        "mk-259",
+        "mk-188"
+      ],
+      "expected": [
+        "mk-182"
+      ],
+      "ms": 0.5039160023443401,
+      "recall": 1.0,
+      "hit": 1.0,
+      "mrr": 1.0
+    },
+    {
+      "q_id": 4,
+      "type": "hard",
+      "trick": "colloquial",
+      "retrieved": [
+        "mk-385",
+        "mk-206",
+        "mk-188",
+        "mk-200",
+        "mk-198"
+      ],
+      "expected": [
+        "mk-188"
+      ],
+      "ms": 0.8259169990196824,
+      "recall": 1.0,
+      "hit": 1.0,
+      "mrr": 0.3333333333333333
+    },
+    {
+      "q_id": 5,
+      "type": "hard",
+      "trick": "mixed_ru_uz",
+      "retrieved": [
+        "mk-1",
+        "mk-2",
+        "mk-3",
+        "mk-4",
+        "mk-5"
+      ],
+      "expected": [
+        "mk-264"
+      ],
+      "ms": 0.3228750138077885,
+      "recall": 0.0,
+      "hit": 0.0,
+      "mrr": 0.0
+    },
+    {
+      "q_id": 6,
+      "type": "baseline",
+      "trick": null,
+      "retrieved": [
+        "mk-401",
+        "mk-481",
+        "mk-483",
+        "mk-418",
+        "mk-384"
+      ],
+      "expected": [
+        "mk-217"
+      ],
+      "ms": 0.6181669887155294,
+      "recall": 0.0,
+      "hit": 0.0,
+      "mrr": 0.0
+    },
+    {
+      "q_id": 7,
+      "type": "hard",
+      "trick": "cyrillic",
+      "retrieved": [
+        "mk-1",
+        "mk-2",
+        "mk-3",
+        "mk-4",
+        "mk-5"
+      ],
+      "expected": [
+        "mk-218"
+      ],
+      "ms": 0.43162499787285924,
+      "recall": 0.0,
+      "hit": 0.0,
+      "mrr": 0.0
+    },
+    {
+      "q_id": 8,
+      "type": "hard",
+      "trick": "colloquial",
+      "retrieved": [
+        "mk-404",
+        "mk-400",
+        "mk-406",
+        "mk-405",
+        "mk-445"
+      ],
+      "expected": [
+        "mk-404"
+      ],
+      "ms": 0.7897919858805835,
+      "recall": 1.0,
+      "hit": 1.0,
+      "mrr": 1.0
+    },
+    {
+      "q_id": 9,
+      "type": "baseline",
+      "trick": null,
+      "retrieved": [
+        "mk-308",
+        "mk-432",
+        "mk-439",
+        "mk-218",
+        "mk-262"
+      ],
+      "expected": [
+        "mk-432",
+        "mk-433"
+      ],
+      "ms": 0.6733750051353127,
+      "recall": 0.5,
+      "hit": 1.0,
+      "mrr": 0.5
+    },
+    {
+      "q_id": 10,
+      "type": "hard",
+      "trick": "mixed_en_uz",
+      "retrieved": [
+        "mk-410",
+        "mk-526",
+        "mk-453",
+        "mk-452",
+        "mk-38"
+      ],
+      "expected": [
+        "mk-452",
+        "mk-453"
+      ],
+      "ms": 0.6883330061100423,
+      "recall": 1.0,
+      "hit": 1.0,
+      "mrr": 0.3333333333333333
+    },
+    {
+      "q_id": 11,
+      "type": "baseline",
+      "trick": null,
+      "retrieved": [
+        "mk-139",
+        "mk-239",
+        "mk-232",
+        "mk-549",
+        "mk-170"
+      ],
+      "expected": [
+        "mk-253"
+      ],
+      "ms": 0.47654201625846326,
+      "recall": 0.0,
+      "hit": 0.0,
+      "mrr": 0.0
+    },
+    {
+      "q_id": 12,
+      "type": "hard",
+      "trick": "scenario",
+      "retrieved": [
+        "mk-357",
+        "mk-123",
+        "mk-112",
+        "mk-140",
+        "mk-252"
+      ],
+      "expected": [
+        "mk-165"
+      ],
+      "ms": 0.6580830086022615,
+      "recall": 0.0,
+      "hit": 0.0,
+      "mrr": 0.0
+    },
+    {
+      "q_id": 13,
+      "type": "baseline",
+      "trick": null,
+      "retrieved": [
+        "mk-154",
+        "mk-98",
+        "mk-201",
+        "mk-568",
+        "mk-153"
+      ],
+      "expected": [
+        "mk-173"
+      ],
+      "ms": 0.45966601464897394,
+      "recall": 0.0,
+      "hit": 0.0,
+      "mrr": 0.0
+    },
+    {
+      "q_id": 14,
+      "type": "hard",
+      "trick": "typos",
+      "retrieved": [
+        "mk-384",
+        "mk-290",
+        "mk-200",
+        "mk-385",
+        "mk-469"
+      ],
+      "expected": [
+        "mk-160"
+      ],
+      "ms": 0.6774170033168048,
+      "recall": 0.0,
+      "hit": 0.0,
+      "mrr": 0.0
+    },
+    {
+      "q_id": 15,
+      "type": "baseline",
+      "trick": null,
+      "retrieved": [
+        "mk-247",
+        "mk-5",
+        "mk-98",
+        "mk-173",
+        "mk-47"
+      ],
+      "expected": [
+        "mk-151"
+      ],
+      "ms": 0.6977909943088889,
+      "recall": 0.0,
+      "hit": 0.0,
+      "mrr": 0.0
+    },
+    {
+      "q_id": 16,
+      "type": "hard",
+      "trick": "scenario",
+      "retrieved": [
+        "mk-208",
+        "mk-342",
+        "mk-187",
+        "mk-343",
+        "mk-131"
+      ],
+      "expected": [
+        "mk-187"
+      ],
+      "ms": 0.6419580022338778,
+      "recall": 1.0,
+      "hit": 1.0,
+      "mrr": 0.3333333333333333
+    },
+    {
+      "q_id": 17,
+      "type": "baseline",
+      "trick": null,
+      "retrieved": [
+        "mk-188",
+        "mk-457",
+        "mk-433",
+        "mk-212",
+        "mk-454"
+      ],
+      "expected": [
+        "mk-189"
+      ],
+      "ms": 0.6831249920651317,
+      "recall": 0.0,
+      "hit": 0.0,
+      "mrr": 0.0
+    },
+    {
+      "q_id": 18,
+      "type": "hard",
+      "trick": "russian",
+      "retrieved": [
+        "mk-1",
+        "mk-2",
+        "mk-3",
+        "mk-4",
+        "mk-5"
+      ],
+      "expected": [
+        "mk-341"
+      ],
+      "ms": 0.4642500134650618,
+      "recall": 0.0,
+      "hit": 0.0,
+      "mrr": 0.0
+    },
+    {
+      "q_id": 19,
+      "type": "baseline",
+      "trick": null,
+      "retrieved": [
+        "mk-171",
+        "mk-320",
+        "mk-125",
+        "mk-432",
+        "mk-105"
+      ],
+      "expected": [
+        "mk-125"
+      ],
+      "ms": 0.48749998677521944,
+      "recall": 1.0,
+      "hit": 1.0,
+      "mrr": 0.3333333333333333
+    },
+    {
+      "q_id": 20,
+      "type": "hard",
+      "trick": "euphemism",
+      "retrieved": [
+        "mk-592",
+        "mk-179",
+        "mk-21",
+        "mk-44",
+        "mk-529"
+      ],
+      "expected": [
+        "mk-8-1"
+      ],
+      "ms": 0.7770409865770489,
+      "recall": 0.0,
+      "hit": 0.0,
+      "mrr": 0.0
+    }
+  ],
+  "qdrant": [
+    {
+      "q_id": 1,
+      "type": "baseline",
+      "trick": null,
+      "retrieved": [
+        "mk-130",
+        "mk-129",
+        "mk-384",
+        "mk-308",
+        "mk-132"
+      ],
+      "expected": [
+        "mk-130",
+        "mk-129"
+      ],
+      "ms": 7.290374982403591,
+      "recall": 1.0,
+      "hit": 1.0,
+      "mrr": 1.0
+    },
+    {
+      "q_id": 2,
+      "type": "hard",
+      "trick": "russian",
+      "retrieved": [
+        "mk-130",
+        "mk-129",
+        "mk-384",
+        "mk-124",
+        "mk-118"
+      ],
+      "expected": [
+        "mk-130"
+      ],
+      "ms": 4.211541992845014,
+      "recall": 1.0,
+      "hit": 1.0,
+      "mrr": 1.0
+    },
+    {
+      "q_id": 3,
+      "type": "baseline",
+      "trick": null,
+      "retrieved": [
+        "mk-182",
+        "mk-478",
+        "mk-185",
+        "mk-427",
+        "mk-416"
+      ],
+      "expected": [
+        "mk-182"
+      ],
+      "ms": 3.524624975398183,
+      "recall": 1.0,
+      "hit": 1.0,
+      "mrr": 1.0
+    },
+    {
+      "q_id": 4,
+      "type": "hard",
+      "trick": "colloquial",
+      "retrieved": [
+        "mk-192",
+        "mk-188",
+        "mk-416",
+        "mk-427",
+        "mk-478"
+      ],
+      "expected": [
+        "mk-188"
+      ],
+      "ms": 3.519165999023244,
+      "recall": 1.0,
+      "hit": 1.0,
+      "mrr": 0.5
+    },
+    {
+      "q_id": 5,
+      "type": "hard",
+      "trick": "mixed_ru_uz",
+      "retrieved": [
+        "mk-234",
+        "mk-289",
+        "mk-333",
+        "mk-173",
+        "mk-440"
+      ],
+      "expected": [
+        "mk-264"
+      ],
+      "ms": 3.478500002529472,
+      "recall": 0.0,
+      "hit": 0.0,
+      "mrr": 0.0
+    },
+    {
+      "q_id": 6,
+      "type": "baseline",
+      "trick": null,
+      "retrieved": [
+        "mk-218",
+        "mk-401",
+        "mk-402",
+        "mk-418",
+        "mk-222"
+      ],
+      "expected": [
+        "mk-217"
+      ],
+      "ms": 3.272625006502494,
+      "recall": 0.0,
+      "hit": 0.0,
+      "mrr": 0.0
+    },
+    {
+      "q_id": 7,
+      "type": "hard",
+      "trick": "cyrillic",
+      "retrieved": [
+        "mk-218",
+        "mk-242",
+        "mk-402",
+        "mk-481",
+        "mk-400"
+      ],
+      "expected": [
+        "mk-218"
+      ],
+      "ms": 2.8457079897634685,
+      "recall": 1.0,
+      "hit": 1.0,
+      "mrr": 1.0
+    },
+    {
+      "q_id": 8,
+      "type": "hard",
+      "trick": "colloquial",
+      "retrieved": [
+        "mk-405",
+        "mk-404",
+        "mk-406",
+        "mk-400",
+        "mk-237"
+      ],
+      "expected": [
+        "mk-404"
+      ],
+      "ms": 2.7094169927295297,
+      "recall": 1.0,
+      "hit": 1.0,
+      "mrr": 0.5
+    },
+    {
+      "q_id": 9,
+      "type": "baseline",
+      "trick": null,
+      "retrieved": [
+        "mk-116",
+        "mk-148",
+        "mk-259",
+        "mk-432",
+        "mk-140"
+      ],
+      "expected": [
+        "mk-432",
+        "mk-433"
+      ],
+      "ms": 2.636832999996841,
+      "recall": 0.5,
+      "hit": 1.0,
+      "mrr": 0.25
+    },
+    {
+      "q_id": 10,
+      "type": "hard",
+      "trick": "mixed_en_uz",
+      "retrieved": [
+        "mk-457",
+        "mk-453",
+        "mk-456",
+        "mk-452",
+        "mk-454"
+      ],
+      "expected": [
+        "mk-452",
+        "mk-453"
+      ],
+      "ms": 2.067500026896596,
+      "recall": 1.0,
+      "hit": 1.0,
+      "mrr": 0.5
+    },
+    {
+      "q_id": 11,
+      "type": "baseline",
+      "trick": null,
+      "retrieved": [
+        "mk-253",
+        "mk-420",
+        "mk-498",
+        "mk-245",
+        "mk-275"
+      ],
+      "expected": [
+        "mk-253"
+      ],
+      "ms": 2.1537920110858977,
+      "recall": 1.0,
+      "hit": 1.0,
+      "mrr": 1.0
+    },
+    {
+      "q_id": 12,
+      "type": "hard",
+      "trick": "scenario",
+      "retrieved": [
+        "mk-454",
+        "mk-145",
+        "mk-160",
+        "mk-510",
+        "mk-137"
+      ],
+      "expected": [
+        "mk-165"
+      ],
+      "ms": 2.2994579921942204,
+      "recall": 0.0,
+      "hit": 0.0,
+      "mrr": 0.0
+    },
+    {
+      "q_id": 13,
+      "type": "baseline",
+      "trick": null,
+      "retrieved": [
+        "mk-173",
+        "mk-234",
+        "mk-333",
+        "mk-440",
+        "mk-289"
+      ],
+      "expected": [
+        "mk-173"
+      ],
+      "ms": 3.1982079963199794,
+      "recall": 1.0,
+      "hit": 1.0,
+      "mrr": 1.0
+    },
+    {
+      "q_id": 14,
+      "type": "hard",
+      "trick": "typos",
+      "retrieved": [
+        "mk-325",
+        "mk-364",
+        "mk-143",
+        "mk-326",
+        "mk-324"
+      ],
+      "expected": [
+        "mk-160"
+      ],
+      "ms": 2.8700830007437617,
+      "recall": 0.0,
+      "hit": 0.0,
+      "mrr": 0.0
+    },
+    {
+      "q_id": 15,
+      "type": "baseline",
+      "trick": null,
+      "retrieved": [
+        "mk-151",
+        "mk-140",
+        "mk-309",
+        "mk-280",
+        "mk-138"
+      ],
+      "expected": [
+        "mk-151"
+      ],
+      "ms": 2.5354590034112334,
+      "recall": 1.0,
+      "hit": 1.0,
+      "mrr": 1.0
+    },
+    {
+      "q_id": 16,
+      "type": "hard",
+      "trick": "scenario",
+      "retrieved": [
+        "mk-186",
+        "mk-478",
+        "mk-207",
+        "mk-182",
+        "mk-427"
+      ],
+      "expected": [
+        "mk-187"
+      ],
+      "ms": 2.783959003863856,
+      "recall": 0.0,
+      "hit": 0.0,
+      "mrr": 0.0
+    },
+    {
+      "q_id": 17,
+      "type": "baseline",
+      "trick": null,
+      "retrieved": [
+        "mk-189",
+        "mk-190",
+        "mk-186",
+        "mk-479",
+        "mk-116"
+      ],
+      "expected": [
+        "mk-189"
+      ],
+      "ms": 2.61875000433065,
+      "recall": 1.0,
+      "hit": 1.0,
+      "mrr": 1.0
+    },
+    {
+      "q_id": 18,
+      "type": "hard",
+      "trick": "russian",
+      "retrieved": [
+        "mk-341",
+        "mk-342",
+        "mk-343",
+        "mk-564",
+        "mk-321"
+      ],
+      "expected": [
+        "mk-341"
+      ],
+      "ms": 2.000333013711497,
+      "recall": 1.0,
+      "hit": 1.0,
+      "mrr": 1.0
+    },
+    {
+      "q_id": 19,
+      "type": "baseline",
+      "trick": null,
+      "retrieved": [
+        "mk-125",
+        "mk-171",
+        "mk-109",
+        "mk-172",
+        "mk-168"
+      ],
+      "expected": [
+        "mk-125"
+      ],
+      "ms": 2.018791012233123,
+      "recall": 1.0,
+      "hit": 1.0,
+      "mrr": 1.0
+    },
+    {
+      "q_id": 20,
+      "type": "hard",
+      "trick": "euphemism",
+      "retrieved": [
+        "mk-531",
+        "mk-532",
+        "mk-356",
+        "mk-8",
+        "mk-154"
+      ],
+      "expected": [
+        "mk-8-1"
+      ],
+      "ms": 2.2436250001192093,
+      "recall": 0.0,
+      "hit": 0.0,
+      "mrr": 0.0
+    }
+  ]
+}

@@ -1,0 +1,165 @@
+{
+  "bm25": {
+    "metrics": {
+      "all": {
+        "n": 20,
+        "recall": 0.375,
+        "hit": 0.4,
+        "mrr": 0.242,
+        "ms_avg": 0.6
+      },
+      "baseline": {
+        "n": 9,
+        "recall": 0.389,
+        "hit": 0.444,
+        "mrr": 0.315,
+        "ms_avg": 0.6
+      },
+      "hard": {
+        "n": 11,
+        "recall": 0.364,
+        "hit": 0.364,
+        "mrr": 0.182,
+        "ms_avg": 0.6
+      },
+      "trick:russian": {
+        "n": 2,
+        "recall": 0.0,
+        "hit": 0.0,
+        "mrr": 0.0,
+        "ms_avg": 0.5
+      },
+      "trick:colloquial": {
+        "n": 2,
+        "recall": 1.0,
+        "hit": 1.0,
+        "mrr": 0.667,
+        "ms_avg": 0.8
+      },
+      "trick:mixed_ru_uz": {
+        "n": 1,
+        "recall": 0.0,
+        "hit": 0.0,
+        "mrr": 0.0,
+        "ms_avg": 0.3
+      },
+      "trick:cyrillic": {
+        "n": 1,
+        "recall": 0.0,
+        "hit": 0.0,
+        "mrr": 0.0,
+        "ms_avg": 0.4
+      },
+      "trick:mixed_en_uz": {
+        "n": 1,
+        "recall": 1.0,
+        "hit": 1.0,
+        "mrr": 0.333,
+        "ms_avg": 0.7
+      },
+      "trick:scenario": {
+        "n": 2,
+        "recall": 0.5,
+        "hit": 0.5,
+        "mrr": 0.167,
+        "ms_avg": 0.7
+      },
+      "trick:typos": {
+        "n": 1,
+        "recall": 0.0,
+        "hit": 0.0,
+        "mrr": 0.0,
+        "ms_avg": 0.7
+      },
+      "trick:euphemism": {
+        "n": 1,
+        "recall": 0.0,
+        "hit": 0.0,
+        "mrr": 0.0,
+        "ms_avg": 0.8
+      }
+    }
+  },
+  "qdrant": {
+    "ingest_s": 0.49,
+    "metrics": {
+      "all": {
+        "n": 20,
+        "recall": 0.675,
+        "hit": 0.7,
+        "mrr": 0.588,
+        "ms_avg": 3.0
+      },
+      "baseline": {
+        "n": 9,
+        "recall": 0.833,
+        "hit": 0.889,
+        "mrr": 0.806,
+        "ms_avg": 3.2
+      },
+      "hard": {
+        "n": 11,
+        "recall": 0.545,
+        "hit": 0.545,
+        "mrr": 0.409,
+        "ms_avg": 2.8
+      },
+      "trick:russian": {
+        "n": 2,
+        "recall": 1.0,
+        "hit": 1.0,
+        "mrr": 1.0,
+        "ms_avg": 3.1
+      },
+      "trick:colloquial": {
+        "n": 2,
+        "recall": 1.0,
+        "hit": 1.0,
+        "mrr": 0.5,
+        "ms_avg": 3.1
+      },
+      "trick:mixed_ru_uz": {
+        "n": 1,
+        "recall": 0.0,
+        "hit": 0.0,
+        "mrr": 0.0,
+        "ms_avg": 3.5
+      },
+      "trick:cyrillic": {
+        "n": 1,
+        "recall": 1.0,
+        "hit": 1.0,
+        "mrr": 1.0,
+        "ms_avg": 2.8
+      },
+      "trick:mixed_en_uz": {
+        "n": 1,
+        "recall": 1.0,
+        "hit": 1.0,
+        "mrr": 0.5,
+        "ms_avg": 2.1
+      },
+      "trick:scenario": {
+        "n": 2,
+        "recall": 0.0,
+        "hit": 0.0,
+        "mrr": 0.0,
+        "ms_avg": 2.5
+      },
+      "trick:typos": {
+        "n": 1,
+        "recall": 0.0,
+        "hit": 0.0,
+        "mrr": 0.0,
+        "ms_avg": 2.9
+      },
+      "trick:euphemism": {
+        "n": 1,
+        "recall": 0.0,
+        "hit": 0.0,
+        "mrr": 0.0,
+        "ms_avg": 2.2
+      }
+    }
+  }
+}
