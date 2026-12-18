@@ -3,7 +3,7 @@ from app.domain.ranking import dedupe_top_k, rrf_fuse
 
 
 def hit(cid: str, no: int, score: float = 0.0) -> SearchHit:
-    return SearchHit(chunk_id=cid, article_no=no, title="t", url="u", score=score)
+    return SearchHit(chunk_id=cid, article_no=no, title="t", url="u", text="x", score=score)
 
 
 def test_rrf_scores_and_order() -> None:

@@ -11,7 +11,7 @@ from app.domain.ranking import dedupe_top_k, rrf_fuse
 
 DENSE = "dense"
 SPARSE = "sparse"
-OUTPUT_FIELDS = ["article_no", "title", "url"]
+OUTPUT_FIELDS = ["article_no", "title", "url", "text"]
 
 
 class MilvusStore:
@@ -36,6 +36,7 @@ class MilvusStore:
             schema.add_field("title", DataType.VARCHAR, max_length=2048)
             schema.add_field("url", DataType.VARCHAR, max_length=1024)
             schema.add_field("version_date", DataType.VARCHAR, max_length=32)
+            schema.add_field("text", DataType.VARCHAR, max_length=65535)
             schema.add_field(DENSE, DataType.FLOAT_VECTOR, dim=self.s.dense_dim)
             schema.add_field(SPARSE, DataType.SPARSE_FLOAT_VECTOR)
 
@@ -68,6 +69,7 @@ class MilvusStore:
                 "title": c.title,
                 "url": c.url,
                 "version_date": c.version_date,
+                "text": c.text,
                 DENSE: e.dense.tolist(),
                 SPARSE: dict(zip(e.sparse_indices.tolist(), e.sparse_values.tolist(), strict=True)),
             }
@@ -100,6 +102,7 @@ class MilvusStore:
                 article_no=h["entity"]["article_no"],
                 title=h["entity"]["title"],
                 url=h["entity"]["url"],
+                text=h["entity"]["text"],
                 score=h["distance"],
             )
             for h in res[0]

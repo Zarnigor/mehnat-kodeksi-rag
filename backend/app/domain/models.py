@@ -54,6 +54,7 @@ class SearchHit(BaseModel):
     article_no: int
     title: str
     url: str
+    text: str
     score: float
 
 

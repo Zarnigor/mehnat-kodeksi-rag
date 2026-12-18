@@ -59,11 +59,13 @@ def test_reingest_does_not_duplicate(store, prepared) -> None:
     assert store.count() == len(chunks)
 
 
-def test_dense_search_finds_expected_article(store, settings, query_vectors) -> None:
+def test_dense_search_finds_expected_article(store, settings, prepared, query_vectors) -> None:
     hits = store.search_dense(query_vectors[0], settings.top_k)
     assert len(hits) == settings.top_k
     assert len({h.article_no for h in hits}) == len(hits)
     assert EXPECTED_ARTICLE in [h.article_no for h in hits]
+    by_id = {c.id: c.text for c in prepared[0]}
+    assert all(h.text == by_id[h.chunk_id] for h in hits)
 
 
 def test_hybrid_search_finds_expected_article(store, settings, query_vectors) -> None:
