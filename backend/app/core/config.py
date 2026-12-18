@@ -49,7 +49,7 @@ class Settings(BaseSettings):
 
     # LLM
     llm_provider: str = "anthropic"
-    llm_model: str = "claude-opus-5-5"
+    llm_model: str = "claude-sonnet-5-5"
     llm_max_tokens: int = 4096
     # Thinking depth; empty string omits the parameter (needed for models without effort).
     llm_effort: str = "low"

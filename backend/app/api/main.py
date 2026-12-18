@@ -12,11 +12,17 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from app.core.config import Settings, get_settings
-from app.domain.models import AskResult, SearchFilters, SearchHit
+from app.domain.models import AskError, AskResult, SearchFilters, SearchHit
 from app.ports.llm import LLMClient, LLMError
 from app.ports.vector_store import VectorStore
 from app.services.rag import LLMNotConfiguredError, RagService
-from app.services.retriever import DbName, Mode, Retriever, VectorStoreUnavailableError
+from app.services.retriever import (
+    AllVectorStoresUnavailableError,
+    DbName,
+    Mode,
+    Retriever,
+    VectorStoreUnavailableError,
+)
 
 log = logging.getLogger("api")
 DBS: tuple[DbName, ...] = ("qdrant", "milvus")
@@ -91,13 +97,13 @@ class CompareRequest(BaseModel):
 
 
 class CompareResponse(BaseModel):
-    """Response of POST /ask/compare."""
+    """Response of POST /ask/compare; a failed DB's entry is {"error": ...}."""
 
-    qdrant: AskResult
-    milvus: AskResult
+    qdrant: AskResult | AskError
+    milvus: AskResult | AskError
 
 
-def _error(status: int, code: str, message: str, **extra: str) -> JSONResponse:
+def _error(status: int, code: str, message: str, **extra: object) -> JSONResponse:
     return JSONResponse(status_code=status, content={"error": code, "message": message, **extra})
 
 
@@ -122,6 +128,11 @@ def create_app(services: Services | None = None) -> FastAPI:
     async def _store_down(_: Request, exc: VectorStoreUnavailableError) -> JSONResponse:
         log.warning("vector store failure: %s", exc)
         return _error(503, "vector_store_unavailable", exc.message, db=exc.db)
+
+    @app.exception_handler(AllVectorStoresUnavailableError)
+    async def _all_stores_down(_: Request, exc: AllVectorStoresUnavailableError) -> JSONResponse:
+        log.warning("all vector stores failed: %s", exc)
+        return _error(503, "all_vector_stores_unavailable", str(exc), databases=exc.failures)
 
     @app.exception_handler(LLMNotConfiguredError)
     async def _llm_missing(_: Request, exc: LLMNotConfiguredError) -> JSONResponse:
@@ -176,11 +187,28 @@ def create_app(services: Services | None = None) -> FastAPI:
         }
         with ThreadPoolExecutor(max_workers=len(DBS)) as pool:
             futures = {db: pool.submit(fn) for db, fn in tasks.items()}
-        # Collect after both finish so one failure never hides the other's outcome.
-        failures = [f.exception() for f in futures.values() if f.exception()]
-        if failures:
-            raise failures[0]  # type: ignore[misc]
-        return CompareResponse(**{db: f.result() for db, f in futures.items()})
+        # Both branches have finished here, so one failure never hides the other's outcome.
+        entries: dict[str, AskResult | AskError] = {}
+        failed: dict[str, VectorStoreUnavailableError | LLMError] = {}
+        for db, future in futures.items():
+            exc = future.exception()
+            if exc is None:
+                entries[db] = future.result()
+            elif isinstance(exc, VectorStoreUnavailableError | LLMError):
+                log.warning("compare: %s failed: %s", db, exc)
+                failed[db] = exc
+                message = exc.message if isinstance(exc, VectorStoreUnavailableError) else str(exc)
+                entries[db] = AskError(error=message)
+            else:
+                raise exc  # unexpected: a bug, not a provider failure
+        if len(failed) == len(DBS):
+            llm_failures = [e for e in failed.values() if isinstance(e, LLMError)]
+            if llm_failures:
+                raise llm_failures[0]  # the LLM is failing: 502, not a DB outage
+            raise AllVectorStoresUnavailableError(
+                {db: str(getattr(e, "message", e)) for db, e in failed.items()}
+            )
+        return CompareResponse(**entries)
 
     return app
 

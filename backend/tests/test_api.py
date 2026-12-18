@@ -52,7 +52,11 @@ def test_health_ok(make_client) -> None:
     body = client.get("/health").json()
     assert body["status"] == "ok"
     assert body["databases"]["qdrant"] == {"status": "ok", "count": 2}
-    assert body["llm"] == {"provider": "anthropic", "model": "claude-opus-5-5", "configured": True}
+    assert body["llm"] == {
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-5",
+        "configured": True,
+    }
 
 
 def test_health_degraded_when_db_down_and_llm_missing(make_client) -> None:
@@ -128,7 +132,9 @@ def test_ask_returns_answer_sources_and_latency(make_client) -> None:
     body = r.json()
     assert body["answer"] == "Sinov muddati 3 oygacha (130-modda)."
     assert [s["article_key"] for s in body["sources"]] == ["130", "129"]
-    assert set(body["sources"][0]) == {"article_no", "article_key", "title", "url", "score"}
+    assert set(body["sources"][0]) == {
+        "article_no", "article_key", "title", "url", "score", "cited"
+    }  # fmt: skip
     lat = body["latency_ms"]
     assert set(lat) == {"embed", "retrieval", "llm", "total"}
     assert lat["total"] == pytest.approx(lat["embed"] + lat["retrieval"] + lat["llm"])
@@ -210,11 +216,76 @@ def test_compare_runs_both_dbs_in_parallel(make_client) -> None:
     assert client.post("/ask/compare", json={"question": "q"}).status_code == 200
 
 
-def test_compare_with_one_db_down_returns_503_for_that_db(make_client) -> None:
-    client, _ = make_client(llm=FakeLLM("ok"), qdrant_down=True)
+def test_compare_one_db_down_returns_200_with_error_entry(make_client) -> None:
+    client, _ = make_client(llm=FakeLLM("Javob (130-modda)."), qdrant_down=True)
+    r = client.post("/ask/compare", json={"question": "q"})
+    assert r.status_code == 200
+    body = r.json()
+    assert body["qdrant"] == {"error": "ConnectionError: qdrant is down"}
+    assert body["milvus"]["answer"] == "Javob (130-modda)."
+    assert [s["article_key"] for s in body["milvus"]["sources"]] == ["130", "129"]
+
+
+def test_compare_other_db_down_mirrors(make_client) -> None:
+    client, _ = make_client(llm=FakeLLM("Javob (130-modda)."), milvus_down=True)
+    body = client.post("/ask/compare", json={"question": "q"}).json()
+    assert body["milvus"] == {"error": "ConnectionError: milvus is down"}
+    assert body["qdrant"]["answer"] == "Javob (130-modda)."
+
+
+def test_compare_both_dbs_down_returns_503(make_client) -> None:
+    client, _ = make_client(llm=FakeLLM("x"), qdrant_down=True, milvus_down=True)
     r = client.post("/ask/compare", json={"question": "q"})
     assert r.status_code == 503
-    assert r.json()["db"] == "qdrant"
+    body = r.json()
+    assert body["error"] == "all_vector_stores_unavailable"
+    assert set(body["databases"]) == {"qdrant", "milvus"}
+    assert "qdrant is down" in body["databases"]["qdrant"]
+    assert "milvus is down" in body["message"]
+
+
+def test_compare_llm_failing_for_both_is_502_not_a_db_outage(make_client) -> None:
+    client, _ = make_client(llm=FakeLLM(error="overloaded"))
+    r = client.post("/ask/compare", json={"question": "q"})
+    assert r.status_code == 502
+    assert r.json()["error"] == "llm_error"
+
+
+def test_compare_without_llm_key_is_503(make_client) -> None:
+    client, _ = make_client(llm=None)
+    r = client.post("/ask/compare", json={"question": "q"})
+    assert r.status_code == 503
+    assert r.json()["error"] == "llm_not_configured"
+
+
+# ---- strict citations and `cited` flag -----------------------------------------------
+
+
+def test_sources_carry_cited_flag(make_client) -> None:
+    client, _ = make_client(llm=FakeLLM("Gap (130-modda)."))
+    body = client.post("/ask", json={"question": "q", "db": "qdrant"}).json()
+    assert {s["article_key"]: s["cited"] for s in body["sources"]} == {"130": True, "129": False}
+
+
+def test_answer_without_any_citation_becomes_not_found(make_client) -> None:
+    client, _ = make_client(llm=FakeLLM("Sinov muddati uch oy."))
+    body = client.post("/ask", json={"question": "q", "db": "qdrant"}).json()
+    assert body["answer"] == NOT_FOUND
+    assert body["sources"] == []
+
+
+def test_answer_with_only_invalid_citations_becomes_not_found(make_client) -> None:
+    client, _ = make_client(llm=FakeLLM("Sinov muddati uch oy (999-modda)."))
+    body = client.post("/ask", json={"question": "q", "db": "milvus"}).json()
+    assert body["answer"] == NOT_FOUND
+    assert body["sources"] == []
+
+
+def test_answer_with_one_valid_and_one_invalid_citation_is_kept(make_client) -> None:
+    client, _ = make_client(llm=FakeLLM("A (130-modda). B (999-modda)."))
+    body = client.post("/ask", json={"question": "q", "db": "qdrant"}).json()
+    assert body["answer"] == "A (130-modda). B."
+    assert [s["cited"] for s in body["sources"]] == [True, False]
 
 
 # ---- CORS ----------------------------------------------------------------------------

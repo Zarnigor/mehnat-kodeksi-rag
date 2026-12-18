@@ -23,6 +23,15 @@ class VectorStoreUnavailableError(RuntimeError):
         self.message = message
 
 
+class AllVectorStoresUnavailableError(RuntimeError):
+    """Every vector DB failed; `failures` maps DB name to its error message."""
+
+    def __init__(self, failures: dict[str, str]) -> None:
+        """Keep the per-DB messages."""
+        super().__init__("; ".join(f"{db}: {msg}" for db, msg in failures.items()))
+        self.failures = failures
+
+
 @dataclass(frozen=True)
 class RetrievalResult:
     """Hits plus the time spent searching (embedding is timed separately)."""

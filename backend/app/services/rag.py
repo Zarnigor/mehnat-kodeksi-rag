@@ -67,18 +67,19 @@ def build_context(hits: Iterable[SearchHit]) -> str:
     return "\n\n".join(f"[{h.article_key}-modda] {h.title}\n{h.text}" for h in hits)
 
 
-def _to_source(hit: SearchHit) -> Source:
+def _to_source(hit: SearchHit, cited: set[str]) -> Source:
     return Source(
         article_no=hit.article_no,
         article_key=hit.article_key,
         title=hit.title,
         url=hit.url,
         score=hit.score,
+        cited=hit.article_key in cited,
     )
 
 
 class RagService:
-    """Retrieve articles, ask the LLM, validate citations."""
+    """Retrieve articles, ask the LLM, validate citations (no valid citation = not found)."""
 
     def __init__(self, retriever: Retriever, llm: LLMClient | None, settings: Settings) -> None:
         """Wire the retriever and an optional LLM (None means not configured)."""
@@ -118,8 +119,12 @@ class RagService:
 
         sources: list[Source] = []
         if answer != NOT_FOUND:
-            answer, _ = validate_citations(answer, (h.article_key for h in hits))
-            sources = [_to_source(h) for h in hits]
+            answer, cited = validate_citations(answer, (h.article_key for h in hits))
+            if cited:
+                sources = [_to_source(h, set(cited)) for h in hits]
+            else:
+                # Strict citations: an answer with no valid citation is not trusted.
+                answer = NOT_FOUND
 
         return AskResult(
             answer=answer,

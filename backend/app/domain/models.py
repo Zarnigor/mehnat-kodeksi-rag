@@ -98,6 +98,7 @@ class Source(BaseModel):
     title: str
     url: str
     score: float
+    cited: bool = Field(description="True if the answer cites this article's article_key.")
 
 
 class Latency(BaseModel):
@@ -107,6 +108,12 @@ class Latency(BaseModel):
     retrieval: float
     llm: float
     total: float
+
+
+class AskError(BaseModel):
+    """A per-DB failure reported inside a comparison instead of failing the whole request."""
+
+    error: str
 
 
 class AskResult(BaseModel):
