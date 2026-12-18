@@ -35,3 +35,14 @@ curl -s -X POST localhost:8000/ask -H 'content-type: application/json' \
 ```
 
 Endpoints: `POST /search`, `POST /ask`, `POST /ask/compare`, `GET /health`. The embedding model loads once at startup.
+
+## Phase 5: Web UI
+
+```bash
+# 1. DBs up and data ingested (see above), API running on :8000
+cd frontend && npm install && npm run dev      # http://localhost:3000
+# or in Docker (API URL is baked in at build time):
+docker compose up -d --build frontend
+```
+
+The API's `FRONTEND_ORIGIN` must match the UI origin (default `http://localhost:3000`).
