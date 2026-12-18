@@ -27,7 +27,7 @@ uv run pytest -m "not integration"          # unit tests only
 ## Phase 4: API
 
 ```bash
-# set ANTHROPIC_API_KEY (and optionally LLM_MODEL) in .env, then:
+# set GEMINI_API_KEY (and optionally LLM_MODEL) in .env, then:
 cd backend && uv run uvicorn app.api.main:app --port 8000
 curl -s localhost:8000/health
 curl -s -X POST localhost:8000/ask -H 'content-type: application/json' \
@@ -61,7 +61,7 @@ Re-ingests fresh collections, runs fairness checks (aborts if any fails), then w
 ## Run everything in Docker
 
 ```bash
-cp .env.example .env            # set ANTHROPIC_API_KEY for answers
+cp .env.example .env            # set GEMINI_API_KEY for answers
 docker compose up -d --build    # DBs, backend (:8000), frontend (:3000)
 ```
 
