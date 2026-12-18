@@ -3,15 +3,18 @@
 from collections.abc import Sequence
 
 import numpy as np
-from pymilvus import DataType, MilvusClient
+from pymilvus import DataType, MilvusClient, connections, utility
+from pymilvus.grpc_gen.common_pb2 import SegmentState
 
 from app.core.config import Settings
-from app.domain.models import Chunk, Embedding, SearchFilters, SearchHit
+from app.domain.models import Chunk, Embedding, IndexReport, SearchFilters, SearchHit
 from app.domain.ranking import dedupe_top_k, rrf_fuse
 
 DENSE = "dense"
 SPARSE = "sparse"
 OUTPUT_FIELDS = ["article_no", "article_key", "title", "url", "text"]
+# Read consistency for searches. "Strong" waits for a timestamp sync on every call.
+SEARCH_CONSISTENCY = "Strong"
 
 
 class MilvusStore:
@@ -109,7 +112,7 @@ class MilvusStore:
             limit=self.s.candidate_k,
             search_params=params,
             output_fields=OUTPUT_FIELDS,
-            consistency_level="Strong",
+            consistency_level=SEARCH_CONSISTENCY,
         )
         return [
             SearchHit(
@@ -151,6 +154,64 @@ class MilvusStore:
             self.collection, output_fields=["count(*)"], consistency_level="Strong"
         )
         return int(res[0]["count(*)"])
+
+    def article_keys(self) -> set[str]:
+        """Iterate all rows and collect article_key."""
+        it = self.client.query_iterator(
+            self.collection, batch_size=1000, output_fields=["article_key"]
+        )
+        keys: set[str] = set()
+        try:
+            while batch := it.next():
+                keys.update(r["article_key"] for r in batch)
+        finally:
+            it.close()
+        return keys
+
+    def index_report(self) -> IndexReport:
+        """Read the dense index state and the loaded segments.
+
+        HNSW serves only sealed segments; growing segments are searched by brute force,
+        so every loaded segment must be sealed and every row indexed.
+        """
+        idx = self.client.describe_index(self.collection, DENSE)
+        alias = f"eval-{id(self)}"
+        connections.connect(alias=alias, uri=self.s.milvus_uri)
+        try:
+            segments = utility.get_query_segment_info(self.collection, using=alias)
+        finally:
+            connections.disconnect(alias)
+        not_sealed = [s for s in segments if SegmentState.Name(s.state) != "Sealed"]
+        sealed_rows = sum(s.num_rows for s in segments if s not in not_sealed)
+        rows = self.count()
+        notes = [
+            f"indexed_rows={idx['indexed_rows']} total_rows={idx['total_rows']} "
+            f"state={idx['state']}",
+            f"{len(segments)} loaded segments ({len(not_sealed)} not sealed), "
+            f"{sealed_rows} of {rows} rows in sealed segments",
+        ]
+        ready = (
+            idx["index_type"] == "HNSW"
+            and idx["state"] == "Finished"
+            and int(idx["indexed_rows"]) == int(idx["total_rows"]) > 0
+            # Every row must be served from a sealed (HNSW-indexed) segment; an empty segment
+            # list (e.g. mid hand-off after flush) is not proof of anything.
+            and len(segments) > 0
+            and not not_sealed
+            and sealed_rows == rows
+        )
+        return IndexReport(
+            index_type=idx["index_type"],
+            hnsw_m=int(idx["M"]),
+            hnsw_ef_construct=int(idx["efConstruction"]),
+            hnsw_ready=ready,
+            segments=len(segments),
+            notes=notes,
+        )
+
+    def server_version(self) -> str:
+        """Return the Milvus server version."""
+        return self.client.get_server_version()
 
     def drop(self) -> None:
         """Delete the collection if it exists."""

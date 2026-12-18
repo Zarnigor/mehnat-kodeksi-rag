@@ -3,11 +3,12 @@
 import uuid
 from collections.abc import Sequence
 
+import httpx
 import numpy as np
 from qdrant_client import QdrantClient, models
 
 from app.core.config import Settings
-from app.domain.models import Chunk, Embedding, SearchFilters, SearchHit
+from app.domain.models import Chunk, Embedding, IndexReport, SearchFilters, SearchHit
 from app.domain.ranking import dedupe_top_k, rrf_fuse
 
 DENSE = "dense"
@@ -147,6 +148,61 @@ class QdrantStore:
     def count(self) -> int:
         """Exact point count."""
         return self.client.count(self.collection, exact=True).count
+
+    def article_keys(self) -> set[str]:
+        """Scroll all points and collect article_key."""
+        keys: set[str] = set()
+        offset = None
+        while True:
+            points, offset = self.client.scroll(
+                self.collection, limit=1000, offset=offset, with_payload=["article_key"]
+            )
+            keys.update(p.payload["article_key"] for p in points)
+            if offset is None:
+                return keys
+
+    def index_report(self) -> IndexReport:
+        """Read per-segment index types from Qdrant telemetry.
+
+        Qdrant falls back to exact search when a segment has a plain (unindexed) vector
+        index, or when its vectors are smaller than full_scan_threshold (KB).
+        """
+        params = self.client.get_collection(self.collection).config.params.vectors[DENSE]
+        hnsw = params.hnsw_config
+        resp = httpx.get(f"{self.s.qdrant_url}/telemetry", params={"details_level": 4}, timeout=30)
+        resp.raise_for_status()
+        cols = resp.json()["result"]["collections"]["collections"]
+        col = next(c for c in cols if c["id"] == self.collection)
+        segments = [s for shard in col["shards"] for s in shard["local"]["segments"]]
+        notes: list[str] = []
+        ready = True
+        used = 0
+        for seg in segments:
+            points = seg["info"]["num_points"]
+            if points == 0:
+                continue  # empty appendable segment: nothing to search
+            used += 1
+            kind = seg["config"]["vector_data"][DENSE]["index"]["type"]
+            size_kb = points * self.s.dense_dim * 4 / 1024
+            if kind != "hnsw":
+                ready = False
+                notes.append(f"segment with {points} points has a {kind} index")
+            elif size_kb < (hnsw.full_scan_threshold or 0):
+                ready = False
+                notes.append(f"segment with {points} points is below full_scan_threshold")
+        notes.append(f"{used} non-empty segments, each with its own HNSW graph")
+        return IndexReport(
+            index_type="HNSW" if ready else "mixed",
+            hnsw_m=hnsw.m,
+            hnsw_ef_construct=hnsw.ef_construct,
+            hnsw_ready=ready and used > 0,
+            segments=used,
+            notes=notes,
+        )
+
+    def server_version(self) -> str:
+        """Return the Qdrant server version."""
+        return self.client.info().version
 
     def drop(self) -> None:
         """Delete the collection if it exists."""

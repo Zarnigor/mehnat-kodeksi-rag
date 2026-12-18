@@ -46,3 +46,14 @@ docker compose up -d --build frontend
 ```
 
 The API's `FRONTEND_ORIGIN` must match the UI origin (default `http://localhost:3000`).
+
+## Phase 6: Evaluation
+
+```bash
+cd backend
+uv run python -m scripts.evaluate                      # all DBs × modes, 3 runs per question
+uv run python -m scripts.evaluate --db milvus --mode hybrid --runs 5 --top-k 10
+```
+
+Re-ingests fresh collections, runs fairness checks (aborts if any fails), then writes
+`results/raw.json` (every run) and `results/report.md`.

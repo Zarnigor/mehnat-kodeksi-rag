@@ -1,0 +1,7033 @@
+{
+ "meta": {
+  "environment": {
+   "Date (UTC)": "2026-12-18 06:07",
+   "Host OS": "macOS-26.7.3-arm64-arm-64bit",
+   "CPU": "Apple M5",
+   "Host RAM": "16 GiB",
+   "Docker VM": "OrbStack, Docker 29.8.2, 10 CPUs, 7.8 GiB RAM",
+   "Python": "3.12.16",
+   "Qdrant server": "1.13.4",
+   "Milvus server": "2.5.6",
+   "Clients": "qdrant-client 1.13.3, pymilvus 2.5.18"
+  },
+  "config": {
+   "embedding": "BAAI/bge-m3 (dense 1024-d + sparse), questions embedded once and reused",
+   "metric": "cosine",
+   "HNSW": "M=16, ef_construct=200, ef_search=128",
+   "top_k per search": 10,
+   "candidates per leg (candidate_k)": 50,
+   "hybrid fusion": "RRF k=60 in application code, article-level",
+   "mrr_cutoff": 10,
+   "questions": 20,
+   "chunks": 594,
+   "runs per question": 3,
+   "warm-up queries per DB × mode": 5,
+   "run order": "qdrant/dense → qdrant/hybrid → milvus/dense → milvus/hybrid",
+   "latency_samples": "3 runs × 20 questions per DB × mode, timing only the store search call (incl. fusion for hybrid)",
+   "ram_method": "docker stats, sum of the DB's containers (qdrant: qdrant; milvus: milvus+etcd+minio); idle = median of 3 samples after ingest+indexing settled; peak = max sample during ingest and search (~1-2 s sampling interval, short spikes can be missed)"
+  }
+ },
+ "fairness": [
+  {
+   "check": "same chunk count in every collection",
+   "passed": true,
+   "detail": "qdrant=594, milvus=594, source chunks=594"
+  },
+  {
+   "check": "qdrant: HNSW built and used (no exact-search fallback)",
+   "passed": true,
+   "detail": "index=HNSW; 7 non-empty segments, each with its own HNSW graph"
+  },
+  {
+   "check": "qdrant: HNSW params read back from the DB match config",
+   "passed": true,
+   "detail": "M=16, ef_construct=200 (config M=16, ef_construct=200)"
+  },
+  {
+   "check": "qdrant: every expected_article_key is ingested",
+   "passed": true,
+   "detail": "all 22 present"
+  },
+  {
+   "check": "milvus: HNSW built and used (no exact-search fallback)",
+   "passed": true,
+   "detail": "index=HNSW; indexed_rows=594 total_rows=594 state=Finished; 2 loaded segments (0 not sealed), 594 of 594 rows in sealed segments"
+  },
+  {
+   "check": "milvus: HNSW params read back from the DB match config",
+   "passed": true,
+   "detail": "M=16, ef_construct=200 (config M=16, ef_construct=200)"
+  },
+  {
+   "check": "milvus: every expected_article_key is ingested",
+   "passed": true,
+   "detail": "all 22 present"
+  },
+  {
+   "check": "same search params for every DB",
+   "passed": true,
+   "detail": "one Settings object for all: ef_search=128, top_k=10, candidate_k=50, rrf_k=60, metric=cosine"
+  }
+ ],
+ "fairness_notes": [
+  "Milvus searches run with consistency_level=Strong (adapter setting); with Strong, Milvus waits for a timestamp sync on every search call and the wait is included in the measured latency. Qdrant has no per-query consistency wait (writes were acknowledged with wait=True before searching).",
+  "Segment layout differs by engine design: Qdrant splits the collection into several segments, each with its own HNSW graph; Milvus serves sealed segments (see the HNSW check details for counts)."
+ ],
+ "ingest": {
+  "qdrant": {
+   "seconds": 0.7775189160020091,
+   "hnsw_wait_seconds": 1.054111000004923
+  },
+  "milvus": {
+   "seconds": 5.619119959010277,
+   "hnsw_wait_seconds": 14.95622504100902
+  }
+ },
+ "memory": {
+  "qdrant": {
+   "idle_mib": 141.0,
+   "containers": [
+    "mehnat-kodeksi-rag-qdrant-1"
+   ],
+   "peak_mib": 288.9,
+   "samples": 5
+  },
+  "milvus": {
+   "idle_mib": 534.84,
+   "containers": [
+    "mehnat-kodeksi-rag-milvus-1",
+    "mehnat-kodeksi-rag-etcd-1",
+    "mehnat-kodeksi-rag-minio-1"
+   ],
+   "peak_mib": 746.4599999999999,
+   "samples": 50
+  }
+ },
+ "summary": [
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "recall@1": 0.5,
+   "recall@5": 0.7,
+   "mrr": 0.5993055555555555,
+   "p50_ms": 5.063666510977782,
+   "p95_ms": 6.19981461786665,
+   "latency_samples": 60
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "recall@1": 0.45,
+   "recall@5": 0.75,
+   "mrr": 0.58,
+   "p50_ms": 10.084708497743122,
+   "p95_ms": 14.70518184942193,
+   "latency_samples": 60
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "recall@1": 0.5,
+   "recall@5": 0.7,
+   "mrr": 0.5993055555555555,
+   "p50_ms": 399.5743749983376,
+   "p95_ms": 449.6893701856603,
+   "latency_samples": 60
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "recall@1": 0.45,
+   "recall@5": 0.75,
+   "mrr": 0.58,
+   "p50_ms": 797.6413334981771,
+   "p95_ms": 1007.4459101102545,
+   "latency_samples": 60
+  }
+ ],
+ "breakdown": {
+  "type": {
+   "qdrant|dense|baseline": {
+    "n": 9,
+    "recall@5": 0.8888888888888888,
+    "mrr": 0.8179012345679012
+   },
+   "qdrant|dense|hard": {
+    "n": 11,
+    "recall@5": 0.5454545454545454,
+    "mrr": 0.42045454545454547
+   },
+   "qdrant|hybrid|baseline": {
+    "n": 9,
+    "recall@5": 0.8888888888888888,
+    "mrr": 0.7777777777777778
+   },
+   "qdrant|hybrid|hard": {
+    "n": 11,
+    "recall@5": 0.6363636363636364,
+    "mrr": 0.41818181818181815
+   },
+   "milvus|dense|baseline": {
+    "n": 9,
+    "recall@5": 0.8888888888888888,
+    "mrr": 0.8179012345679012
+   },
+   "milvus|dense|hard": {
+    "n": 11,
+    "recall@5": 0.5454545454545454,
+    "mrr": 0.42045454545454547
+   },
+   "milvus|hybrid|baseline": {
+    "n": 9,
+    "recall@5": 0.8888888888888888,
+    "mrr": 0.7777777777777778
+   },
+   "milvus|hybrid|hard": {
+    "n": 11,
+    "recall@5": 0.6363636363636364,
+    "mrr": 0.41818181818181815
+   }
+  },
+  "trick": {
+   "qdrant|dense|none": {
+    "n": 9,
+    "recall@5": 0.8888888888888888,
+    "mrr": 0.8179012345679012
+   },
+   "qdrant|dense|russian": {
+    "n": 2,
+    "recall@5": 1.0,
+    "mrr": 1.0
+   },
+   "qdrant|dense|colloquial": {
+    "n": 2,
+    "recall@5": 1.0,
+    "mrr": 0.5
+   },
+   "qdrant|dense|mixed_ru_uz": {
+    "n": 1,
+    "recall@5": 0.0,
+    "mrr": 0.0
+   },
+   "qdrant|dense|cyrillic": {
+    "n": 1,
+    "recall@5": 1.0,
+    "mrr": 1.0
+   },
+   "qdrant|dense|mixed_en_uz": {
+    "n": 1,
+    "recall@5": 1.0,
+    "mrr": 0.5
+   },
+   "qdrant|dense|scenario": {
+    "n": 2,
+    "recall@5": 0.0,
+    "mrr": 0.0625
+   },
+   "qdrant|dense|typos": {
+    "n": 1,
+    "recall@5": 0.0,
+    "mrr": 0.0
+   },
+   "qdrant|dense|euphemism": {
+    "n": 1,
+    "recall@5": 0.0,
+    "mrr": 0.0
+   },
+   "qdrant|hybrid|none": {
+    "n": 9,
+    "recall@5": 0.8888888888888888,
+    "mrr": 0.7777777777777778
+   },
+   "qdrant|hybrid|russian": {
+    "n": 2,
+    "recall@5": 1.0,
+    "mrr": 1.0
+   },
+   "qdrant|hybrid|colloquial": {
+    "n": 2,
+    "recall@5": 1.0,
+    "mrr": 0.41666666666666663
+   },
+   "qdrant|hybrid|mixed_ru_uz": {
+    "n": 1,
+    "recall@5": 1.0,
+    "mrr": 0.3333333333333333
+   },
+   "qdrant|hybrid|cyrillic": {
+    "n": 1,
+    "recall@5": 1.0,
+    "mrr": 1.0
+   },
+   "qdrant|hybrid|mixed_en_uz": {
+    "n": 1,
+    "recall@5": 1.0,
+    "mrr": 0.3333333333333333
+   },
+   "qdrant|hybrid|scenario": {
+    "n": 2,
+    "recall@5": 0.0,
+    "mrr": 0.05
+   },
+   "qdrant|hybrid|typos": {
+    "n": 1,
+    "recall@5": 0.0,
+    "mrr": 0.0
+   },
+   "qdrant|hybrid|euphemism": {
+    "n": 1,
+    "recall@5": 0.0,
+    "mrr": 0.0
+   },
+   "milvus|dense|none": {
+    "n": 9,
+    "recall@5": 0.8888888888888888,
+    "mrr": 0.8179012345679012
+   },
+   "milvus|dense|russian": {
+    "n": 2,
+    "recall@5": 1.0,
+    "mrr": 1.0
+   },
+   "milvus|dense|colloquial": {
+    "n": 2,
+    "recall@5": 1.0,
+    "mrr": 0.5
+   },
+   "milvus|dense|mixed_ru_uz": {
+    "n": 1,
+    "recall@5": 0.0,
+    "mrr": 0.0
+   },
+   "milvus|dense|cyrillic": {
+    "n": 1,
+    "recall@5": 1.0,
+    "mrr": 1.0
+   },
+   "milvus|dense|mixed_en_uz": {
+    "n": 1,
+    "recall@5": 1.0,
+    "mrr": 0.5
+   },
+   "milvus|dense|scenario": {
+    "n": 2,
+    "recall@5": 0.0,
+    "mrr": 0.0625
+   },
+   "milvus|dense|typos": {
+    "n": 1,
+    "recall@5": 0.0,
+    "mrr": 0.0
+   },
+   "milvus|dense|euphemism": {
+    "n": 1,
+    "recall@5": 0.0,
+    "mrr": 0.0
+   },
+   "milvus|hybrid|none": {
+    "n": 9,
+    "recall@5": 0.8888888888888888,
+    "mrr": 0.7777777777777778
+   },
+   "milvus|hybrid|russian": {
+    "n": 2,
+    "recall@5": 1.0,
+    "mrr": 1.0
+   },
+   "milvus|hybrid|colloquial": {
+    "n": 2,
+    "recall@5": 1.0,
+    "mrr": 0.41666666666666663
+   },
+   "milvus|hybrid|mixed_ru_uz": {
+    "n": 1,
+    "recall@5": 1.0,
+    "mrr": 0.3333333333333333
+   },
+   "milvus|hybrid|cyrillic": {
+    "n": 1,
+    "recall@5": 1.0,
+    "mrr": 1.0
+   },
+   "milvus|hybrid|mixed_en_uz": {
+    "n": 1,
+    "recall@5": 1.0,
+    "mrr": 0.3333333333333333
+   },
+   "milvus|hybrid|scenario": {
+    "n": 2,
+    "recall@5": 0.0,
+    "mrr": 0.05
+   },
+   "milvus|hybrid|typos": {
+    "n": 1,
+    "recall@5": 0.0,
+    "mrr": 0.0
+   },
+   "milvus|hybrid|euphemism": {
+    "n": 1,
+    "recall@5": 0.0,
+    "mrr": 0.0
+   }
+  }
+ },
+ "per_question": [
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "question_id": "q1",
+   "question": "Ishga olayotganda sinov muddati qancha bo'lishi mumkin?",
+   "type": "baseline",
+   "trick": null,
+   "expected": [
+    "130",
+    "129"
+   ],
+   "ranked_keys": [
+    "130",
+    "129",
+    "384",
+    "308",
+    "132",
+    "131",
+    "415",
+    "275",
+    "416",
+    "185"
+   ],
+   "recall@1": 1.0,
+   "recall@5": 1.0,
+   "rr": 1.0
+  },
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "question_id": "q2",
+   "question": "Испытательный срок при приёме на работу сколько максимум?",
+   "type": "hard",
+   "trick": "russian",
+   "expected": [
+    "130"
+   ],
+   "ranked_keys": [
+    "130",
+    "129",
+    "384",
+    "227",
+    "124",
+    "118",
+    "220",
+    "526",
+    "308",
+    "415"
+   ],
+   "recall@1": 1.0,
+   "recall@5": 1.0,
+   "rr": 1.0
+  },
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "question_id": "q3",
+   "question": "Haftasiga necha soat ishlash normal hisoblanadi?",
+   "type": "baseline",
+   "trick": null,
+   "expected": [
+    "182"
+   ],
+   "ranked_keys": [
+    "182",
+    "478",
+    "185",
+    "427",
+    "416",
+    "415",
+    "190",
+    "193",
+    "207",
+    "189"
+   ],
+   "recall@1": 1.0,
+   "recall@5": 1.0,
+   "rr": 1.0
+  },
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "question_id": "q4",
+   "question": "Kechki 10 dan ertalabgacha smenada turaman, mening ish soatim boshqalarnikidan kammi?",
+   "type": "hard",
+   "trick": "colloquial",
+   "expected": [
+    "188"
+   ],
+   "ranked_keys": [
+    "192",
+    "188",
+    "416",
+    "427",
+    "189",
+    "478",
+    "185",
+    "191",
+    "186",
+    "194"
+   ],
+   "recall@1": 0.0,
+   "recall@5": 1.0,
+   "rr": 0.5
+  },
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "question_id": "q5",
+   "question": "Nochnoy smenaga doplata qilinadimi?",
+   "type": "hard",
+   "trick": "mixed_ru_uz",
+   "expected": [
+    "264"
+   ],
+   "ranked_keys": [
+    "234",
+    "289",
+    "333",
+    "173",
+    "440",
+    "290",
+    "159",
+    "247",
+    "150",
+    "149"
+   ],
+   "recall@1": 0.0,
+   "recall@5": 0.0,
+   "rr": 0.0
+  },
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "question_id": "q6",
+   "question": "Yillik ta'til eng kamida necha kun bo'ladi?",
+   "type": "baseline",
+   "trick": null,
+   "expected": [
+    "217"
+   ],
+   "ranked_keys": [
+    "218",
+    "401",
+    "402",
+    "418",
+    "222",
+    "216",
+    "221",
+    "231",
+    "217",
+    "230"
+   ],
+   "recall@1": 0.0,
+   "recall@5": 0.0,
+   "rr": 0.1111111111111111
+  },
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "question_id": "q7",
+   "question": "Йиллик отпуск кимларга кўпроқ берилади?",
+   "type": "hard",
+   "trick": "cyrillic",
+   "expected": [
+    "218"
+   ],
+   "ranked_keys": [
+    "218",
+    "242",
+    "402",
+    "481",
+    "400",
+    "401",
+    "219",
+    "230",
+    "439",
+    "483"
+   ],
+   "recall@1": 1.0,
+   "recall@5": 1.0,
+   "rr": 1.0
+  },
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "question_id": "q8",
+   "question": "Bola kutayapman, tug'ruqdan oldin va keyin qancha uyda o'tirsam bo'ladi?",
+   "type": "hard",
+   "trick": "colloquial",
+   "expected": [
+    "404"
+   ],
+   "ranked_keys": [
+    "405",
+    "404",
+    "406",
+    "237",
+    "400",
+    "401",
+    "402",
+    "407",
+    "516",
+    "403"
+   ],
+   "recall@1": 0.0,
+   "recall@5": 1.0,
+   "rr": 0.5
+  },
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "question_id": "q9",
+   "question": "Asosiy ishimdan tashqari yana bir joyda ishlasam bo'ladimi?",
+   "type": "baseline",
+   "trick": null,
+   "expected": [
+    "432",
+    "433"
+   ],
+   "ranked_keys": [
+    "116",
+    "148",
+    "259",
+    "432",
+    "149",
+    "140",
+    "147",
+    "452",
+    "434",
+    "138"
+   ],
+   "recall@1": 0.0,
+   "recall@5": 1.0,
+   "rr": 0.25
+  },
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "question_id": "q10",
+   "question": "Remote ishlash yoki work from home qonuniy rasmiylashtiriladimi?",
+   "type": "hard",
+   "trick": "mixed_en_uz",
+   "expected": [
+    "452",
+    "453"
+   ],
+   "ranked_keys": [
+    "457",
+    "453",
+    "452",
+    "456",
+    "454",
+    "460",
+    "125",
+    "11",
+    "149",
+    "590"
+   ],
+   "recall@1": 0.0,
+   "recall@5": 1.0,
+   "rr": 0.5
+  },
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "question_id": "q11",
+   "question": "Maosh qaysi muddatlarda berilishi kerak?",
+   "type": "baseline",
+   "trick": null,
+   "expected": [
+    "253"
+   ],
+   "ranked_keys": [
+    "253",
+    "420",
+    "227",
+    "498",
+    "245",
+    "257",
+    "275",
+    "233",
+    "472",
+    "254"
+   ],
+   "recall@1": 1.0,
+   "recall@5": 1.0,
+   "rr": 1.0
+  },
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "question_id": "q12",
+   "question": "Direktor ertaga kelma dedi, oldindan aytishi shart emasmidi?",
+   "type": "hard",
+   "trick": "scenario",
+   "expected": [
+    "165"
+   ],
+   "ranked_keys": [
+    "454",
+    "145",
+    "160",
+    "510",
+    "137",
+    "200",
+    "499",
+    "165",
+    "506",
+    "146"
+   ],
+   "recall@1": 0.0,
+   "recall@5": 0.0,
+   "rr": 0.125
+  },
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "question_id": "q13",
+   "question": "Ishdan bo'shatilganda kompensatsiya puli to'lanadimi?",
+   "type": "baseline",
+   "trick": null,
+   "expected": [
+    "173"
+   ],
+   "ranked_keys": [
+    "173",
+    "234",
+    "333",
+    "440",
+    "289",
+    "286",
+    "442",
+    "335",
+    "174",
+    "324"
+   ],
+   "recall@1": 1.0,
+   "recall@5": 1.0,
+   "rr": 1.0
+  },
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "question_id": "q14",
+   "question": "uz xohishim bn ketmoqchi edm, zayavleniyani qaytib olsam boladimi",
+   "type": "hard",
+   "trick": "typos",
+   "expected": [
+    "160"
+   ],
+   "ranked_keys": [
+    "325",
+    "143",
+    "364",
+    "326",
+    "324",
+    "269",
+    "232",
+    "147",
+    "321",
+    "454"
+   ],
+   "recall@1": 0.0,
+   "recall@5": 0.0,
+   "rr": 0.0
+  },
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "question_id": "q15",
+   "question": "Qanday hollarda xodim ishga qo'yilmaydi va ishdan chetlatiladi?",
+   "type": "baseline",
+   "trick": null,
+   "expected": [
+    "151"
+   ],
+   "ranked_keys": [
+    "151",
+    "140",
+    "309",
+    "138",
+    "144",
+    "143",
+    "269",
+    "152",
+    "145",
+    "357"
+   ],
+   "recall@1": 1.0,
+   "recall@5": 1.0,
+   "rr": 1.0
+  },
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "question_id": "q16",
+   "question": "Navro'z arafasida ham to'liq 8 soat ishlashim kerakmi?",
+   "type": "hard",
+   "trick": "scenario",
+   "expected": [
+    "187"
+   ],
+   "ranked_keys": [
+    "186",
+    "478",
+    "207",
+    "182",
+    "427",
+    "193",
+    "190",
+    "188",
+    "437",
+    "184"
+   ],
+   "recall@1": 0.0,
+   "recall@5": 0.0,
+   "rr": 0.0
+  },
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "question_id": "q17",
+   "question": "Ish beruvchi meni ortiqcha soat ishlashga majburlay oladimi?",
+   "type": "baseline",
+   "trick": null,
+   "expected": [
+    "189"
+   ],
+   "ranked_keys": [
+    "189",
+    "116",
+    "190",
+    "186",
+    "479",
+    "220",
+    "477",
+    "564",
+    "193",
+    "145"
+   ],
+   "recall@1": 1.0,
+   "recall@5": 1.0,
+   "rr": 1.0
+  },
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "question_id": "q18",
+   "question": "Когда работник несёт полную материальную ответственность?",
+   "type": "hard",
+   "trick": "russian",
+   "expected": [
+    "341"
+   ],
+   "ranked_keys": [
+    "341",
+    "342",
+    "343",
+    "564",
+    "321",
+    "23",
+    "318",
+    "320",
+    "338",
+    "488"
+   ],
+   "recall@1": 1.0,
+   "recall@5": 1.0,
+   "rr": 1.0
+  },
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "question_id": "q19",
+   "question": "Mehnat daftarchasi hali ham kerakmi?",
+   "type": "baseline",
+   "trick": null,
+   "expected": [
+    "125"
+   ],
+   "ranked_keys": [
+    "125",
+    "171",
+    "109",
+    "107",
+    "172",
+    "104",
+    "168",
+    "12",
+    "352",
+    "552"
+   ],
+   "recall@1": 1.0,
+   "recall@5": 1.0,
+   "rr": 1.0
+  },
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "question_id": "q20",
+   "question": "Boshlig'im menga yoqmaydigan noo'rin gaplar aytib, tegajog'lik qilyapti, qonun himoya qiladimi?",
+   "type": "hard",
+   "trick": "euphemism",
+   "expected": [
+    "8-1"
+   ],
+   "ranked_keys": [
+    "531",
+    "532",
+    "356",
+    "8",
+    "154",
+    "359",
+    "358",
+    "530",
+    "15",
+    "150"
+   ],
+   "recall@1": 0.0,
+   "recall@5": 0.0,
+   "rr": 0.0
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "question_id": "q1",
+   "question": "Ishga olayotganda sinov muddati qancha bo'lishi mumkin?",
+   "type": "baseline",
+   "trick": null,
+   "expected": [
+    "130",
+    "129"
+   ],
+   "ranked_keys": [
+    "130",
+    "129",
+    "132",
+    "131",
+    "496",
+    "492",
+    "308",
+    "275",
+    "376",
+    "118"
+   ],
+   "recall@1": 1.0,
+   "recall@5": 1.0,
+   "rr": 1.0
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "question_id": "q2",
+   "question": "Испытательный срок при приёме на работу сколько максимум?",
+   "type": "hard",
+   "trick": "russian",
+   "expected": [
+    "130"
+   ],
+   "ranked_keys": [
+    "130",
+    "129",
+    "384",
+    "227",
+    "124",
+    "118",
+    "220",
+    "526",
+    "308",
+    "415"
+   ],
+   "recall@1": 1.0,
+   "recall@5": 1.0,
+   "rr": 1.0
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "question_id": "q3",
+   "question": "Haftasiga necha soat ishlash normal hisoblanadi?",
+   "type": "baseline",
+   "trick": null,
+   "expected": [
+    "182"
+   ],
+   "ranked_keys": [
+    "182",
+    "185",
+    "427",
+    "188",
+    "190",
+    "189",
+    "193",
+    "181",
+    "415",
+    "198"
+   ],
+   "recall@1": 1.0,
+   "recall@5": 1.0,
+   "rr": 1.0
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "question_id": "q4",
+   "question": "Kechki 10 dan ertalabgacha smenada turaman, mening ish soatim boshqalarnikidan kammi?",
+   "type": "hard",
+   "trick": "colloquial",
+   "expected": [
+    "188"
+   ],
+   "ranked_keys": [
+    "192",
+    "188",
+    "189",
+    "416",
+    "427",
+    "190",
+    "185",
+    "478",
+    "206",
+    "415"
+   ],
+   "recall@1": 0.0,
+   "recall@5": 1.0,
+   "rr": 0.5
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "question_id": "q5",
+   "question": "Nochnoy smenaga doplata qilinadimi?",
+   "type": "hard",
+   "trick": "mixed_ru_uz",
+   "expected": [
+    "264"
+   ],
+   "ranked_keys": [
+    "192",
+    "289",
+    "264",
+    "247",
+    "234",
+    "273",
+    "333",
+    "188",
+    "173",
+    "178"
+   ],
+   "recall@1": 0.0,
+   "recall@5": 1.0,
+   "rr": 0.3333333333333333
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "question_id": "q6",
+   "question": "Yillik ta'til eng kamida necha kun bo'ladi?",
+   "type": "baseline",
+   "trick": null,
+   "expected": [
+    "217"
+   ],
+   "ranked_keys": [
+    "401",
+    "218",
+    "418",
+    "222",
+    "231",
+    "406",
+    "402",
+    "221",
+    "429",
+    "242"
+   ],
+   "recall@1": 0.0,
+   "recall@5": 0.0,
+   "rr": 0.0
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "question_id": "q7",
+   "question": "Йиллик отпуск кимларга кўпроқ берилади?",
+   "type": "hard",
+   "trick": "cyrillic",
+   "expected": [
+    "218"
+   ],
+   "ranked_keys": [
+    "218",
+    "242",
+    "402",
+    "481",
+    "400",
+    "401",
+    "219",
+    "230",
+    "439",
+    "483"
+   ],
+   "recall@1": 1.0,
+   "recall@5": 1.0,
+   "rr": 1.0
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "question_id": "q8",
+   "question": "Bola kutayapman, tug'ruqdan oldin va keyin qancha uyda o'tirsam bo'ladi?",
+   "type": "hard",
+   "trick": "colloquial",
+   "expected": [
+    "404"
+   ],
+   "ranked_keys": [
+    "405",
+    "400",
+    "404",
+    "237",
+    "407",
+    "514",
+    "409",
+    "516",
+    "227",
+    "467"
+   ],
+   "recall@1": 0.0,
+   "recall@5": 1.0,
+   "rr": 0.3333333333333333
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "question_id": "q9",
+   "question": "Asosiy ishimdan tashqari yana bir joyda ishlasam bo'ladimi?",
+   "type": "baseline",
+   "trick": null,
+   "expected": [
+    "432",
+    "433"
+   ],
+   "ranked_keys": [
+    "148",
+    "432",
+    "259",
+    "452",
+    "361",
+    "102",
+    "439",
+    "453",
+    "465",
+    "434"
+   ],
+   "recall@1": 0.0,
+   "recall@5": 1.0,
+   "rr": 0.5
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "question_id": "q10",
+   "question": "Remote ishlash yoki work from home qonuniy rasmiylashtiriladimi?",
+   "type": "hard",
+   "trick": "mixed_en_uz",
+   "expected": [
+    "452",
+    "453"
+   ],
+   "ranked_keys": [
+    "457",
+    "149",
+    "452",
+    "456",
+    "454",
+    "170",
+    "453",
+    "458",
+    "153",
+    "460"
+   ],
+   "recall@1": 0.0,
+   "recall@5": 1.0,
+   "rr": 0.3333333333333333
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "question_id": "q11",
+   "question": "Maosh qaysi muddatlarda berilishi kerak?",
+   "type": "baseline",
+   "trick": null,
+   "expected": [
+    "253"
+   ],
+   "ranked_keys": [
+    "9",
+    "253",
+    "254",
+    "275",
+    "566",
+    "110",
+    "117",
+    "165",
+    "160",
+    "288"
+   ],
+   "recall@1": 0.0,
+   "recall@5": 1.0,
+   "rr": 0.5
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "question_id": "q12",
+   "question": "Direktor ertaga kelma dedi, oldindan aytishi shart emasmidi?",
+   "type": "hard",
+   "trick": "scenario",
+   "expected": [
+    "165"
+   ],
+   "ranked_keys": [
+    "146",
+    "200",
+    "510",
+    "499",
+    "137",
+    "517",
+    "145",
+    "116",
+    "344",
+    "129"
+   ],
+   "recall@1": 0.0,
+   "recall@5": 0.0,
+   "rr": 0.0
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "question_id": "q13",
+   "question": "Ishdan bo'shatilganda kompensatsiya puli to'lanadimi?",
+   "type": "baseline",
+   "trick": null,
+   "expected": [
+    "173"
+   ],
+   "ranked_keys": [
+    "173",
+    "286",
+    "333",
+    "335",
+    "289",
+    "234",
+    "440",
+    "285",
+    "262",
+    "98"
+   ],
+   "recall@1": 1.0,
+   "recall@5": 1.0,
+   "rr": 1.0
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "question_id": "q14",
+   "question": "uz xohishim bn ketmoqchi edm, zayavleniyani qaytib olsam boladimi",
+   "type": "hard",
+   "trick": "typos",
+   "expected": [
+    "160"
+   ],
+   "ranked_keys": [
+    "142",
+    "321",
+    "406",
+    "242",
+    "145",
+    "327",
+    "151",
+    "405",
+    "138",
+    "333"
+   ],
+   "recall@1": 0.0,
+   "recall@5": 0.0,
+   "rr": 0.0
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "question_id": "q15",
+   "question": "Qanday hollarda xodim ishga qo'yilmaydi va ishdan chetlatiladi?",
+   "type": "baseline",
+   "trick": null,
+   "expected": [
+    "151"
+   ],
+   "ranked_keys": [
+    "151",
+    "138",
+    "144",
+    "269",
+    "140",
+    "320",
+    "210",
+    "145",
+    "153",
+    "189"
+   ],
+   "recall@1": 1.0,
+   "recall@5": 1.0,
+   "rr": 1.0
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "question_id": "q16",
+   "question": "Navro'z arafasida ham to'liq 8 soat ishlashim kerakmi?",
+   "type": "hard",
+   "trick": "scenario",
+   "expected": [
+    "187"
+   ],
+   "ranked_keys": [
+    "193",
+    "427",
+    "188",
+    "478",
+    "181",
+    "190",
+    "192",
+    "208",
+    "184",
+    "187"
+   ],
+   "recall@1": 0.0,
+   "recall@5": 0.0,
+   "rr": 0.1
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "question_id": "q17",
+   "question": "Ish beruvchi meni ortiqcha soat ishlashga majburlay oladimi?",
+   "type": "baseline",
+   "trick": null,
+   "expected": [
+    "189"
+   ],
+   "ranked_keys": [
+    "189",
+    "190",
+    "116",
+    "45",
+    "454",
+    "453",
+    "200",
+    "262",
+    "193",
+    "479"
+   ],
+   "recall@1": 1.0,
+   "recall@5": 1.0,
+   "rr": 1.0
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "question_id": "q18",
+   "question": "Когда работник несёт полную материальную ответственность?",
+   "type": "hard",
+   "trick": "russian",
+   "expected": [
+    "341"
+   ],
+   "ranked_keys": [
+    "341",
+    "342",
+    "343",
+    "564",
+    "321",
+    "23",
+    "318",
+    "320",
+    "338",
+    "488"
+   ],
+   "recall@1": 1.0,
+   "recall@5": 1.0,
+   "rr": 1.0
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "question_id": "q19",
+   "question": "Mehnat daftarchasi hali ham kerakmi?",
+   "type": "baseline",
+   "trick": null,
+   "expected": [
+    "125"
+   ],
+   "ranked_keys": [
+    "125",
+    "171",
+    "104",
+    "273",
+    "172",
+    "274",
+    "107",
+    "36",
+    "168",
+    "12"
+   ],
+   "recall@1": 1.0,
+   "recall@5": 1.0,
+   "rr": 1.0
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "question_id": "q20",
+   "question": "Boshlig'im menga yoqmaydigan noo'rin gaplar aytib, tegajog'lik qilyapti, qonun himoya qiladimi?",
+   "type": "hard",
+   "trick": "euphemism",
+   "expected": [
+    "8-1"
+   ],
+   "ranked_keys": [
+    "531",
+    "532",
+    "356",
+    "530",
+    "180",
+    "359",
+    "533",
+    "179",
+    "355",
+    "527"
+   ],
+   "recall@1": 0.0,
+   "recall@5": 0.0,
+   "rr": 0.0
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "question_id": "q1",
+   "question": "Ishga olayotganda sinov muddati qancha bo'lishi mumkin?",
+   "type": "baseline",
+   "trick": null,
+   "expected": [
+    "130",
+    "129"
+   ],
+   "ranked_keys": [
+    "130",
+    "129",
+    "384",
+    "308",
+    "132",
+    "131",
+    "415",
+    "275",
+    "416",
+    "185"
+   ],
+   "recall@1": 1.0,
+   "recall@5": 1.0,
+   "rr": 1.0
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "question_id": "q2",
+   "question": "Испытательный срок при приёме на работу сколько максимум?",
+   "type": "hard",
+   "trick": "russian",
+   "expected": [
+    "130"
+   ],
+   "ranked_keys": [
+    "130",
+    "129",
+    "384",
+    "227",
+    "124",
+    "118",
+    "220",
+    "526",
+    "308",
+    "415"
+   ],
+   "recall@1": 1.0,
+   "recall@5": 1.0,
+   "rr": 1.0
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "question_id": "q3",
+   "question": "Haftasiga necha soat ishlash normal hisoblanadi?",
+   "type": "baseline",
+   "trick": null,
+   "expected": [
+    "182"
+   ],
+   "ranked_keys": [
+    "182",
+    "478",
+    "185",
+    "427",
+    "416",
+    "415",
+    "190",
+    "193",
+    "207",
+    "189"
+   ],
+   "recall@1": 1.0,
+   "recall@5": 1.0,
+   "rr": 1.0
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "question_id": "q4",
+   "question": "Kechki 10 dan ertalabgacha smenada turaman, mening ish soatim boshqalarnikidan kammi?",
+   "type": "hard",
+   "trick": "colloquial",
+   "expected": [
+    "188"
+   ],
+   "ranked_keys": [
+    "192",
+    "188",
+    "416",
+    "427",
+    "189",
+    "478",
+    "185",
+    "191",
+    "186",
+    "194"
+   ],
+   "recall@1": 0.0,
+   "recall@5": 1.0,
+   "rr": 0.5
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "question_id": "q5",
+   "question": "Nochnoy smenaga doplata qilinadimi?",
+   "type": "hard",
+   "trick": "mixed_ru_uz",
+   "expected": [
+    "264"
+   ],
+   "ranked_keys": [
+    "234",
+    "289",
+    "333",
+    "173",
+    "440",
+    "290",
+    "159",
+    "247",
+    "150",
+    "149"
+   ],
+   "recall@1": 0.0,
+   "recall@5": 0.0,
+   "rr": 0.0
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "question_id": "q6",
+   "question": "Yillik ta'til eng kamida necha kun bo'ladi?",
+   "type": "baseline",
+   "trick": null,
+   "expected": [
+    "217"
+   ],
+   "ranked_keys": [
+    "218",
+    "401",
+    "402",
+    "418",
+    "222",
+    "216",
+    "221",
+    "231",
+    "217",
+    "230"
+   ],
+   "recall@1": 0.0,
+   "recall@5": 0.0,
+   "rr": 0.1111111111111111
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "question_id": "q7",
+   "question": "Йиллик отпуск кимларга кўпроқ берилади?",
+   "type": "hard",
+   "trick": "cyrillic",
+   "expected": [
+    "218"
+   ],
+   "ranked_keys": [
+    "218",
+    "242",
+    "402",
+    "481",
+    "400",
+    "401",
+    "219",
+    "230",
+    "439",
+    "483"
+   ],
+   "recall@1": 1.0,
+   "recall@5": 1.0,
+   "rr": 1.0
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "question_id": "q8",
+   "question": "Bola kutayapman, tug'ruqdan oldin va keyin qancha uyda o'tirsam bo'ladi?",
+   "type": "hard",
+   "trick": "colloquial",
+   "expected": [
+    "404"
+   ],
+   "ranked_keys": [
+    "405",
+    "404",
+    "406",
+    "237",
+    "400",
+    "401",
+    "402",
+    "407",
+    "516",
+    "403"
+   ],
+   "recall@1": 0.0,
+   "recall@5": 1.0,
+   "rr": 0.5
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "question_id": "q9",
+   "question": "Asosiy ishimdan tashqari yana bir joyda ishlasam bo'ladimi?",
+   "type": "baseline",
+   "trick": null,
+   "expected": [
+    "432",
+    "433"
+   ],
+   "ranked_keys": [
+    "116",
+    "148",
+    "259",
+    "432",
+    "149",
+    "140",
+    "147",
+    "452",
+    "434",
+    "138"
+   ],
+   "recall@1": 0.0,
+   "recall@5": 1.0,
+   "rr": 0.25
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "question_id": "q10",
+   "question": "Remote ishlash yoki work from home qonuniy rasmiylashtiriladimi?",
+   "type": "hard",
+   "trick": "mixed_en_uz",
+   "expected": [
+    "452",
+    "453"
+   ],
+   "ranked_keys": [
+    "457",
+    "453",
+    "452",
+    "456",
+    "454",
+    "460",
+    "125",
+    "11",
+    "149",
+    "590"
+   ],
+   "recall@1": 0.0,
+   "recall@5": 1.0,
+   "rr": 0.5
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "question_id": "q11",
+   "question": "Maosh qaysi muddatlarda berilishi kerak?",
+   "type": "baseline",
+   "trick": null,
+   "expected": [
+    "253"
+   ],
+   "ranked_keys": [
+    "253",
+    "420",
+    "227",
+    "498",
+    "245",
+    "257",
+    "275",
+    "233",
+    "472",
+    "254"
+   ],
+   "recall@1": 1.0,
+   "recall@5": 1.0,
+   "rr": 1.0
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "question_id": "q12",
+   "question": "Direktor ertaga kelma dedi, oldindan aytishi shart emasmidi?",
+   "type": "hard",
+   "trick": "scenario",
+   "expected": [
+    "165"
+   ],
+   "ranked_keys": [
+    "454",
+    "145",
+    "160",
+    "510",
+    "137",
+    "200",
+    "499",
+    "165",
+    "506",
+    "146"
+   ],
+   "recall@1": 0.0,
+   "recall@5": 0.0,
+   "rr": 0.125
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "question_id": "q13",
+   "question": "Ishdan bo'shatilganda kompensatsiya puli to'lanadimi?",
+   "type": "baseline",
+   "trick": null,
+   "expected": [
+    "173"
+   ],
+   "ranked_keys": [
+    "173",
+    "234",
+    "333",
+    "440",
+    "289",
+    "286",
+    "442",
+    "335",
+    "174",
+    "324"
+   ],
+   "recall@1": 1.0,
+   "recall@5": 1.0,
+   "rr": 1.0
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "question_id": "q14",
+   "question": "uz xohishim bn ketmoqchi edm, zayavleniyani qaytib olsam boladimi",
+   "type": "hard",
+   "trick": "typos",
+   "expected": [
+    "160"
+   ],
+   "ranked_keys": [
+    "325",
+    "143",
+    "364",
+    "326",
+    "324",
+    "269",
+    "232",
+    "147",
+    "321",
+    "454"
+   ],
+   "recall@1": 0.0,
+   "recall@5": 0.0,
+   "rr": 0.0
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "question_id": "q15",
+   "question": "Qanday hollarda xodim ishga qo'yilmaydi va ishdan chetlatiladi?",
+   "type": "baseline",
+   "trick": null,
+   "expected": [
+    "151"
+   ],
+   "ranked_keys": [
+    "151",
+    "140",
+    "309",
+    "138",
+    "144",
+    "143",
+    "269",
+    "152",
+    "145",
+    "357"
+   ],
+   "recall@1": 1.0,
+   "recall@5": 1.0,
+   "rr": 1.0
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "question_id": "q16",
+   "question": "Navro'z arafasida ham to'liq 8 soat ishlashim kerakmi?",
+   "type": "hard",
+   "trick": "scenario",
+   "expected": [
+    "187"
+   ],
+   "ranked_keys": [
+    "186",
+    "478",
+    "207",
+    "182",
+    "427",
+    "193",
+    "190",
+    "188",
+    "437",
+    "184"
+   ],
+   "recall@1": 0.0,
+   "recall@5": 0.0,
+   "rr": 0.0
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "question_id": "q17",
+   "question": "Ish beruvchi meni ortiqcha soat ishlashga majburlay oladimi?",
+   "type": "baseline",
+   "trick": null,
+   "expected": [
+    "189"
+   ],
+   "ranked_keys": [
+    "189",
+    "116",
+    "190",
+    "186",
+    "479",
+    "220",
+    "477",
+    "564",
+    "193",
+    "145"
+   ],
+   "recall@1": 1.0,
+   "recall@5": 1.0,
+   "rr": 1.0
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "question_id": "q18",
+   "question": "Когда работник несёт полную материальную ответственность?",
+   "type": "hard",
+   "trick": "russian",
+   "expected": [
+    "341"
+   ],
+   "ranked_keys": [
+    "341",
+    "342",
+    "343",
+    "564",
+    "321",
+    "23",
+    "318",
+    "320",
+    "338",
+    "488"
+   ],
+   "recall@1": 1.0,
+   "recall@5": 1.0,
+   "rr": 1.0
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "question_id": "q19",
+   "question": "Mehnat daftarchasi hali ham kerakmi?",
+   "type": "baseline",
+   "trick": null,
+   "expected": [
+    "125"
+   ],
+   "ranked_keys": [
+    "125",
+    "171",
+    "109",
+    "107",
+    "172",
+    "104",
+    "168",
+    "12",
+    "352",
+    "552"
+   ],
+   "recall@1": 1.0,
+   "recall@5": 1.0,
+   "rr": 1.0
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "question_id": "q20",
+   "question": "Boshlig'im menga yoqmaydigan noo'rin gaplar aytib, tegajog'lik qilyapti, qonun himoya qiladimi?",
+   "type": "hard",
+   "trick": "euphemism",
+   "expected": [
+    "8-1"
+   ],
+   "ranked_keys": [
+    "531",
+    "532",
+    "356",
+    "8",
+    "154",
+    "359",
+    "358",
+    "530",
+    "15",
+    "150"
+   ],
+   "recall@1": 0.0,
+   "recall@5": 0.0,
+   "rr": 0.0
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "question_id": "q1",
+   "question": "Ishga olayotganda sinov muddati qancha bo'lishi mumkin?",
+   "type": "baseline",
+   "trick": null,
+   "expected": [
+    "130",
+    "129"
+   ],
+   "ranked_keys": [
+    "130",
+    "129",
+    "132",
+    "131",
+    "496",
+    "492",
+    "308",
+    "275",
+    "376",
+    "118"
+   ],
+   "recall@1": 1.0,
+   "recall@5": 1.0,
+   "rr": 1.0
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "question_id": "q2",
+   "question": "Испытательный срок при приёме на работу сколько максимум?",
+   "type": "hard",
+   "trick": "russian",
+   "expected": [
+    "130"
+   ],
+   "ranked_keys": [
+    "130",
+    "129",
+    "384",
+    "227",
+    "124",
+    "118",
+    "220",
+    "526",
+    "308",
+    "415"
+   ],
+   "recall@1": 1.0,
+   "recall@5": 1.0,
+   "rr": 1.0
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "question_id": "q3",
+   "question": "Haftasiga necha soat ishlash normal hisoblanadi?",
+   "type": "baseline",
+   "trick": null,
+   "expected": [
+    "182"
+   ],
+   "ranked_keys": [
+    "182",
+    "185",
+    "427",
+    "188",
+    "190",
+    "189",
+    "193",
+    "181",
+    "415",
+    "198"
+   ],
+   "recall@1": 1.0,
+   "recall@5": 1.0,
+   "rr": 1.0
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "question_id": "q4",
+   "question": "Kechki 10 dan ertalabgacha smenada turaman, mening ish soatim boshqalarnikidan kammi?",
+   "type": "hard",
+   "trick": "colloquial",
+   "expected": [
+    "188"
+   ],
+   "ranked_keys": [
+    "192",
+    "188",
+    "189",
+    "416",
+    "427",
+    "190",
+    "185",
+    "478",
+    "206",
+    "415"
+   ],
+   "recall@1": 0.0,
+   "recall@5": 1.0,
+   "rr": 0.5
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "question_id": "q5",
+   "question": "Nochnoy smenaga doplata qilinadimi?",
+   "type": "hard",
+   "trick": "mixed_ru_uz",
+   "expected": [
+    "264"
+   ],
+   "ranked_keys": [
+    "192",
+    "289",
+    "264",
+    "247",
+    "234",
+    "273",
+    "333",
+    "188",
+    "173",
+    "178"
+   ],
+   "recall@1": 0.0,
+   "recall@5": 1.0,
+   "rr": 0.3333333333333333
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "question_id": "q6",
+   "question": "Yillik ta'til eng kamida necha kun bo'ladi?",
+   "type": "baseline",
+   "trick": null,
+   "expected": [
+    "217"
+   ],
+   "ranked_keys": [
+    "401",
+    "218",
+    "418",
+    "222",
+    "231",
+    "406",
+    "402",
+    "221",
+    "429",
+    "242"
+   ],
+   "recall@1": 0.0,
+   "recall@5": 0.0,
+   "rr": 0.0
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "question_id": "q7",
+   "question": "Йиллик отпуск кимларга кўпроқ берилади?",
+   "type": "hard",
+   "trick": "cyrillic",
+   "expected": [
+    "218"
+   ],
+   "ranked_keys": [
+    "218",
+    "242",
+    "402",
+    "481",
+    "400",
+    "401",
+    "219",
+    "230",
+    "439",
+    "483"
+   ],
+   "recall@1": 1.0,
+   "recall@5": 1.0,
+   "rr": 1.0
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "question_id": "q8",
+   "question": "Bola kutayapman, tug'ruqdan oldin va keyin qancha uyda o'tirsam bo'ladi?",
+   "type": "hard",
+   "trick": "colloquial",
+   "expected": [
+    "404"
+   ],
+   "ranked_keys": [
+    "405",
+    "400",
+    "404",
+    "237",
+    "407",
+    "514",
+    "409",
+    "516",
+    "227",
+    "467"
+   ],
+   "recall@1": 0.0,
+   "recall@5": 1.0,
+   "rr": 0.3333333333333333
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "question_id": "q9",
+   "question": "Asosiy ishimdan tashqari yana bir joyda ishlasam bo'ladimi?",
+   "type": "baseline",
+   "trick": null,
+   "expected": [
+    "432",
+    "433"
+   ],
+   "ranked_keys": [
+    "148",
+    "432",
+    "259",
+    "452",
+    "361",
+    "102",
+    "439",
+    "453",
+    "465",
+    "434"
+   ],
+   "recall@1": 0.0,
+   "recall@5": 1.0,
+   "rr": 0.5
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "question_id": "q10",
+   "question": "Remote ishlash yoki work from home qonuniy rasmiylashtiriladimi?",
+   "type": "hard",
+   "trick": "mixed_en_uz",
+   "expected": [
+    "452",
+    "453"
+   ],
+   "ranked_keys": [
+    "457",
+    "149",
+    "452",
+    "456",
+    "454",
+    "170",
+    "453",
+    "458",
+    "153",
+    "460"
+   ],
+   "recall@1": 0.0,
+   "recall@5": 1.0,
+   "rr": 0.3333333333333333
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "question_id": "q11",
+   "question": "Maosh qaysi muddatlarda berilishi kerak?",
+   "type": "baseline",
+   "trick": null,
+   "expected": [
+    "253"
+   ],
+   "ranked_keys": [
+    "9",
+    "253",
+    "254",
+    "275",
+    "566",
+    "110",
+    "117",
+    "165",
+    "160",
+    "288"
+   ],
+   "recall@1": 0.0,
+   "recall@5": 1.0,
+   "rr": 0.5
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "question_id": "q12",
+   "question": "Direktor ertaga kelma dedi, oldindan aytishi shart emasmidi?",
+   "type": "hard",
+   "trick": "scenario",
+   "expected": [
+    "165"
+   ],
+   "ranked_keys": [
+    "146",
+    "200",
+    "510",
+    "499",
+    "137",
+    "517",
+    "145",
+    "116",
+    "344",
+    "129"
+   ],
+   "recall@1": 0.0,
+   "recall@5": 0.0,
+   "rr": 0.0
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "question_id": "q13",
+   "question": "Ishdan bo'shatilganda kompensatsiya puli to'lanadimi?",
+   "type": "baseline",
+   "trick": null,
+   "expected": [
+    "173"
+   ],
+   "ranked_keys": [
+    "173",
+    "286",
+    "333",
+    "335",
+    "289",
+    "234",
+    "440",
+    "285",
+    "262",
+    "98"
+   ],
+   "recall@1": 1.0,
+   "recall@5": 1.0,
+   "rr": 1.0
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "question_id": "q14",
+   "question": "uz xohishim bn ketmoqchi edm, zayavleniyani qaytib olsam boladimi",
+   "type": "hard",
+   "trick": "typos",
+   "expected": [
+    "160"
+   ],
+   "ranked_keys": [
+    "142",
+    "321",
+    "406",
+    "242",
+    "145",
+    "327",
+    "151",
+    "405",
+    "138",
+    "333"
+   ],
+   "recall@1": 0.0,
+   "recall@5": 0.0,
+   "rr": 0.0
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "question_id": "q15",
+   "question": "Qanday hollarda xodim ishga qo'yilmaydi va ishdan chetlatiladi?",
+   "type": "baseline",
+   "trick": null,
+   "expected": [
+    "151"
+   ],
+   "ranked_keys": [
+    "151",
+    "138",
+    "144",
+    "269",
+    "140",
+    "320",
+    "210",
+    "145",
+    "153",
+    "189"
+   ],
+   "recall@1": 1.0,
+   "recall@5": 1.0,
+   "rr": 1.0
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "question_id": "q16",
+   "question": "Navro'z arafasida ham to'liq 8 soat ishlashim kerakmi?",
+   "type": "hard",
+   "trick": "scenario",
+   "expected": [
+    "187"
+   ],
+   "ranked_keys": [
+    "193",
+    "427",
+    "188",
+    "478",
+    "181",
+    "190",
+    "192",
+    "208",
+    "184",
+    "187"
+   ],
+   "recall@1": 0.0,
+   "recall@5": 0.0,
+   "rr": 0.1
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "question_id": "q17",
+   "question": "Ish beruvchi meni ortiqcha soat ishlashga majburlay oladimi?",
+   "type": "baseline",
+   "trick": null,
+   "expected": [
+    "189"
+   ],
+   "ranked_keys": [
+    "189",
+    "190",
+    "116",
+    "45",
+    "454",
+    "453",
+    "200",
+    "262",
+    "193",
+    "479"
+   ],
+   "recall@1": 1.0,
+   "recall@5": 1.0,
+   "rr": 1.0
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "question_id": "q18",
+   "question": "Когда работник несёт полную материальную ответственность?",
+   "type": "hard",
+   "trick": "russian",
+   "expected": [
+    "341"
+   ],
+   "ranked_keys": [
+    "341",
+    "342",
+    "343",
+    "564",
+    "321",
+    "23",
+    "318",
+    "320",
+    "338",
+    "488"
+   ],
+   "recall@1": 1.0,
+   "recall@5": 1.0,
+   "rr": 1.0
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "question_id": "q19",
+   "question": "Mehnat daftarchasi hali ham kerakmi?",
+   "type": "baseline",
+   "trick": null,
+   "expected": [
+    "125"
+   ],
+   "ranked_keys": [
+    "125",
+    "171",
+    "104",
+    "273",
+    "172",
+    "274",
+    "107",
+    "36",
+    "168",
+    "12"
+   ],
+   "recall@1": 1.0,
+   "recall@5": 1.0,
+   "rr": 1.0
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "question_id": "q20",
+   "question": "Boshlig'im menga yoqmaydigan noo'rin gaplar aytib, tegajog'lik qilyapti, qonun himoya qiladimi?",
+   "type": "hard",
+   "trick": "euphemism",
+   "expected": [
+    "8-1"
+   ],
+   "ranked_keys": [
+    "531",
+    "532",
+    "356",
+    "530",
+    "180",
+    "359",
+    "533",
+    "179",
+    "355",
+    "527"
+   ],
+   "recall@1": 0.0,
+   "recall@5": 0.0,
+   "rr": 0.0
+  }
+ ],
+ "top5_differences": [],
+ "consistency_notes": [],
+ "runs": [
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "run": 1,
+   "question_id": "q1",
+   "latency_ms": 6.231917010154575,
+   "ranked_keys": [
+    "130",
+    "129",
+    "384",
+    "308",
+    "132",
+    "131",
+    "415",
+    "275",
+    "416",
+    "185"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "run": 1,
+   "question_id": "q2",
+   "latency_ms": 5.886290979105979,
+   "ranked_keys": [
+    "130",
+    "129",
+    "384",
+    "227",
+    "124",
+    "118",
+    "220",
+    "526",
+    "308",
+    "415"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "run": 1,
+   "question_id": "q3",
+   "latency_ms": 5.567458982113749,
+   "ranked_keys": [
+    "182",
+    "478",
+    "185",
+    "427",
+    "416",
+    "415",
+    "190",
+    "193",
+    "207",
+    "189"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "run": 1,
+   "question_id": "q4",
+   "latency_ms": 6.551458005560562,
+   "ranked_keys": [
+    "192",
+    "188",
+    "416",
+    "427",
+    "189",
+    "478",
+    "185",
+    "191",
+    "186",
+    "194"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "run": 1,
+   "question_id": "q5",
+   "latency_ms": 7.077499991282821,
+   "ranked_keys": [
+    "234",
+    "289",
+    "333",
+    "173",
+    "440",
+    "290",
+    "159",
+    "247",
+    "150",
+    "149"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "run": 1,
+   "question_id": "q6",
+   "latency_ms": 6.198125018272549,
+   "ranked_keys": [
+    "218",
+    "401",
+    "402",
+    "418",
+    "222",
+    "216",
+    "221",
+    "231",
+    "217",
+    "230"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "run": 1,
+   "question_id": "q7",
+   "latency_ms": 5.695875006495044,
+   "ranked_keys": [
+    "218",
+    "242",
+    "402",
+    "481",
+    "400",
+    "401",
+    "219",
+    "230",
+    "439",
+    "483"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "run": 1,
+   "question_id": "q8",
+   "latency_ms": 5.111624981509522,
+   "ranked_keys": [
+    "405",
+    "404",
+    "406",
+    "237",
+    "400",
+    "401",
+    "402",
+    "407",
+    "516",
+    "403"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "run": 1,
+   "question_id": "q9",
+   "latency_ms": 6.01991600706242,
+   "ranked_keys": [
+    "116",
+    "148",
+    "259",
+    "432",
+    "149",
+    "140",
+    "147",
+    "452",
+    "434",
+    "138"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "run": 1,
+   "question_id": "q10",
+   "latency_ms": 5.684750009095296,
+   "ranked_keys": [
+    "457",
+    "453",
+    "452",
+    "456",
+    "454",
+    "460",
+    "125",
+    "11",
+    "149",
+    "590"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "run": 1,
+   "question_id": "q11",
+   "latency_ms": 5.196374986553565,
+   "ranked_keys": [
+    "253",
+    "420",
+    "227",
+    "498",
+    "245",
+    "257",
+    "275",
+    "233",
+    "472",
+    "254"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "run": 1,
+   "question_id": "q12",
+   "latency_ms": 5.029291001847014,
+   "ranked_keys": [
+    "454",
+    "145",
+    "160",
+    "510",
+    "137",
+    "200",
+    "499",
+    "165",
+    "506",
+    "146"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "run": 1,
+   "question_id": "q13",
+   "latency_ms": 5.414292012574151,
+   "ranked_keys": [
+    "173",
+    "234",
+    "333",
+    "440",
+    "289",
+    "286",
+    "442",
+    "335",
+    "174",
+    "324"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "run": 1,
+   "question_id": "q14",
+   "latency_ms": 4.972499998984858,
+   "ranked_keys": [
+    "325",
+    "143",
+    "364",
+    "326",
+    "324",
+    "269",
+    "232",
+    "147",
+    "321",
+    "454"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "run": 1,
+   "question_id": "q15",
+   "latency_ms": 4.85262498841621,
+   "ranked_keys": [
+    "151",
+    "140",
+    "309",
+    "138",
+    "144",
+    "143",
+    "269",
+    "152",
+    "145",
+    "357"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "run": 1,
+   "question_id": "q16",
+   "latency_ms": 4.69804200110957,
+   "ranked_keys": [
+    "186",
+    "478",
+    "207",
+    "182",
+    "427",
+    "193",
+    "190",
+    "188",
+    "437",
+    "184"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "run": 1,
+   "question_id": "q17",
+   "latency_ms": 5.051583022577688,
+   "ranked_keys": [
+    "189",
+    "116",
+    "190",
+    "186",
+    "479",
+    "220",
+    "477",
+    "564",
+    "193",
+    "145"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "run": 1,
+   "question_id": "q18",
+   "latency_ms": 4.676250013289973,
+   "ranked_keys": [
+    "341",
+    "342",
+    "343",
+    "564",
+    "321",
+    "23",
+    "318",
+    "320",
+    "338",
+    "488"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "run": 1,
+   "question_id": "q19",
+   "latency_ms": 4.796166002051905,
+   "ranked_keys": [
+    "125",
+    "171",
+    "109",
+    "107",
+    "172",
+    "104",
+    "168",
+    "12",
+    "352",
+    "552"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "run": 1,
+   "question_id": "q20",
+   "latency_ms": 5.546458007302135,
+   "ranked_keys": [
+    "531",
+    "532",
+    "356",
+    "8",
+    "154",
+    "359",
+    "358",
+    "530",
+    "15",
+    "150"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "run": 2,
+   "question_id": "q1",
+   "latency_ms": 4.521791008301079,
+   "ranked_keys": [
+    "130",
+    "129",
+    "384",
+    "308",
+    "132",
+    "131",
+    "415",
+    "275",
+    "416",
+    "185"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "run": 2,
+   "question_id": "q2",
+   "latency_ms": 4.503208998357877,
+   "ranked_keys": [
+    "130",
+    "129",
+    "384",
+    "227",
+    "124",
+    "118",
+    "220",
+    "526",
+    "308",
+    "415"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "run": 2,
+   "question_id": "q3",
+   "latency_ms": 4.462500015506521,
+   "ranked_keys": [
+    "182",
+    "478",
+    "185",
+    "427",
+    "416",
+    "415",
+    "190",
+    "193",
+    "207",
+    "189"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "run": 2,
+   "question_id": "q4",
+   "latency_ms": 4.7231670178007334,
+   "ranked_keys": [
+    "192",
+    "188",
+    "416",
+    "427",
+    "189",
+    "478",
+    "185",
+    "191",
+    "186",
+    "194"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "run": 2,
+   "question_id": "q5",
+   "latency_ms": 5.296291987178847,
+   "ranked_keys": [
+    "234",
+    "289",
+    "333",
+    "173",
+    "440",
+    "290",
+    "159",
+    "247",
+    "150",
+    "149"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "run": 2,
+   "question_id": "q6",
+   "latency_ms": 4.443500016350299,
+   "ranked_keys": [
+    "218",
+    "401",
+    "402",
+    "418",
+    "222",
+    "216",
+    "221",
+    "231",
+    "217",
+    "230"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "run": 2,
+   "question_id": "q7",
+   "latency_ms": 4.4875410094391555,
+   "ranked_keys": [
+    "218",
+    "242",
+    "402",
+    "481",
+    "400",
+    "401",
+    "219",
+    "230",
+    "439",
+    "483"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "run": 2,
+   "question_id": "q8",
+   "latency_ms": 4.270084027666599,
+   "ranked_keys": [
+    "405",
+    "404",
+    "406",
+    "237",
+    "400",
+    "401",
+    "402",
+    "407",
+    "516",
+    "403"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "run": 2,
+   "question_id": "q9",
+   "latency_ms": 4.743458004668355,
+   "ranked_keys": [
+    "116",
+    "148",
+    "259",
+    "432",
+    "149",
+    "140",
+    "147",
+    "452",
+    "434",
+    "138"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "run": 2,
+   "question_id": "q10",
+   "latency_ms": 4.744916019262746,
+   "ranked_keys": [
+    "457",
+    "453",
+    "452",
+    "456",
+    "454",
+    "460",
+    "125",
+    "11",
+    "149",
+    "590"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "run": 2,
+   "question_id": "q11",
+   "latency_ms": 5.349582992494106,
+   "ranked_keys": [
+    "253",
+    "420",
+    "227",
+    "498",
+    "245",
+    "257",
+    "275",
+    "233",
+    "472",
+    "254"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "run": 2,
+   "question_id": "q12",
+   "latency_ms": 5.5071669921744615,
+   "ranked_keys": [
+    "454",
+    "145",
+    "160",
+    "510",
+    "137",
+    "200",
+    "499",
+    "165",
+    "506",
+    "146"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "run": 2,
+   "question_id": "q13",
+   "latency_ms": 5.0757499993778765,
+   "ranked_keys": [
+    "173",
+    "234",
+    "333",
+    "440",
+    "289",
+    "286",
+    "442",
+    "335",
+    "174",
+    "324"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "run": 2,
+   "question_id": "q14",
+   "latency_ms": 4.737874987768009,
+   "ranked_keys": [
+    "325",
+    "143",
+    "364",
+    "326",
+    "324",
+    "269",
+    "232",
+    "147",
+    "321",
+    "454"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "run": 2,
+   "question_id": "q15",
+   "latency_ms": 5.025499995099381,
+   "ranked_keys": [
+    "151",
+    "140",
+    "309",
+    "138",
+    "144",
+    "143",
+    "269",
+    "152",
+    "145",
+    "357"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "run": 2,
+   "question_id": "q16",
+   "latency_ms": 5.218167003476992,
+   "ranked_keys": [
+    "186",
+    "478",
+    "207",
+    "182",
+    "427",
+    "193",
+    "190",
+    "188",
+    "437",
+    "184"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "run": 2,
+   "question_id": "q17",
+   "latency_ms": 5.483541986905038,
+   "ranked_keys": [
+    "189",
+    "116",
+    "190",
+    "186",
+    "479",
+    "220",
+    "477",
+    "564",
+    "193",
+    "145"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "run": 2,
+   "question_id": "q18",
+   "latency_ms": 4.932375013595447,
+   "ranked_keys": [
+    "341",
+    "342",
+    "343",
+    "564",
+    "321",
+    "23",
+    "318",
+    "320",
+    "338",
+    "488"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "run": 2,
+   "question_id": "q19",
+   "latency_ms": 4.611292009940371,
+   "ranked_keys": [
+    "125",
+    "171",
+    "109",
+    "107",
+    "172",
+    "104",
+    "168",
+    "12",
+    "352",
+    "552"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "run": 2,
+   "question_id": "q20",
+   "latency_ms": 4.762374999700114,
+   "ranked_keys": [
+    "531",
+    "532",
+    "356",
+    "8",
+    "154",
+    "359",
+    "358",
+    "530",
+    "15",
+    "150"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "run": 3,
+   "question_id": "q1",
+   "latency_ms": 4.720541997812688,
+   "ranked_keys": [
+    "130",
+    "129",
+    "384",
+    "308",
+    "132",
+    "131",
+    "415",
+    "275",
+    "416",
+    "185"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "run": 3,
+   "question_id": "q2",
+   "latency_ms": 5.125958006829023,
+   "ranked_keys": [
+    "130",
+    "129",
+    "384",
+    "227",
+    "124",
+    "118",
+    "220",
+    "526",
+    "308",
+    "415"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "run": 3,
+   "question_id": "q3",
+   "latency_ms": 4.634999990230426,
+   "ranked_keys": [
+    "182",
+    "478",
+    "185",
+    "427",
+    "416",
+    "415",
+    "190",
+    "193",
+    "207",
+    "189"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "run": 3,
+   "question_id": "q4",
+   "latency_ms": 4.621624975698069,
+   "ranked_keys": [
+    "192",
+    "188",
+    "416",
+    "427",
+    "189",
+    "478",
+    "185",
+    "191",
+    "186",
+    "194"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "run": 3,
+   "question_id": "q5",
+   "latency_ms": 5.280249984934926,
+   "ranked_keys": [
+    "234",
+    "289",
+    "333",
+    "173",
+    "440",
+    "290",
+    "159",
+    "247",
+    "150",
+    "149"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "run": 3,
+   "question_id": "q6",
+   "latency_ms": 4.698999982792884,
+   "ranked_keys": [
+    "218",
+    "401",
+    "402",
+    "418",
+    "222",
+    "216",
+    "221",
+    "231",
+    "217",
+    "230"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "run": 3,
+   "question_id": "q7",
+   "latency_ms": 5.006749997846782,
+   "ranked_keys": [
+    "218",
+    "242",
+    "402",
+    "481",
+    "400",
+    "401",
+    "219",
+    "230",
+    "439",
+    "483"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "run": 3,
+   "question_id": "q8",
+   "latency_ms": 4.5769579883199185,
+   "ranked_keys": [
+    "405",
+    "404",
+    "406",
+    "237",
+    "400",
+    "401",
+    "402",
+    "407",
+    "516",
+    "403"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "run": 3,
+   "question_id": "q9",
+   "latency_ms": 5.152666999492794,
+   "ranked_keys": [
+    "116",
+    "148",
+    "259",
+    "432",
+    "149",
+    "140",
+    "147",
+    "452",
+    "434",
+    "138"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "run": 3,
+   "question_id": "q10",
+   "latency_ms": 5.345416982891038,
+   "ranked_keys": [
+    "457",
+    "453",
+    "452",
+    "456",
+    "454",
+    "460",
+    "125",
+    "11",
+    "149",
+    "590"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "run": 3,
+   "question_id": "q11",
+   "latency_ms": 5.116707994602621,
+   "ranked_keys": [
+    "253",
+    "420",
+    "227",
+    "498",
+    "245",
+    "257",
+    "275",
+    "233",
+    "472",
+    "254"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "run": 3,
+   "question_id": "q12",
+   "latency_ms": 5.479374987771735,
+   "ranked_keys": [
+    "454",
+    "145",
+    "160",
+    "510",
+    "137",
+    "200",
+    "499",
+    "165",
+    "506",
+    "146"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "run": 3,
+   "question_id": "q13",
+   "latency_ms": 4.9182919901795685,
+   "ranked_keys": [
+    "173",
+    "234",
+    "333",
+    "440",
+    "289",
+    "286",
+    "442",
+    "335",
+    "174",
+    "324"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "run": 3,
+   "question_id": "q14",
+   "latency_ms": 4.73112499457784,
+   "ranked_keys": [
+    "325",
+    "143",
+    "364",
+    "326",
+    "324",
+    "269",
+    "232",
+    "147",
+    "321",
+    "454"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "run": 3,
+   "question_id": "q15",
+   "latency_ms": 5.099083995446563,
+   "ranked_keys": [
+    "151",
+    "140",
+    "309",
+    "138",
+    "144",
+    "143",
+    "269",
+    "152",
+    "145",
+    "357"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "run": 3,
+   "question_id": "q16",
+   "latency_ms": 4.992333007976413,
+   "ranked_keys": [
+    "186",
+    "478",
+    "207",
+    "182",
+    "427",
+    "193",
+    "190",
+    "188",
+    "437",
+    "184"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "run": 3,
+   "question_id": "q17",
+   "latency_ms": 6.106542015913874,
+   "ranked_keys": [
+    "189",
+    "116",
+    "190",
+    "186",
+    "479",
+    "220",
+    "477",
+    "564",
+    "193",
+    "145"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "run": 3,
+   "question_id": "q18",
+   "latency_ms": 5.3812499972991645,
+   "ranked_keys": [
+    "341",
+    "342",
+    "343",
+    "564",
+    "321",
+    "23",
+    "318",
+    "320",
+    "338",
+    "488"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "run": 3,
+   "question_id": "q19",
+   "latency_ms": 5.656541005009785,
+   "ranked_keys": [
+    "125",
+    "171",
+    "109",
+    "107",
+    "172",
+    "104",
+    "168",
+    "12",
+    "352",
+    "552"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "dense",
+   "run": 3,
+   "question_id": "q20",
+   "latency_ms": 5.819666985189542,
+   "ranked_keys": [
+    "531",
+    "532",
+    "356",
+    "8",
+    "154",
+    "359",
+    "358",
+    "530",
+    "15",
+    "150"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "run": 1,
+   "question_id": "q1",
+   "latency_ms": 8.3429999940563,
+   "ranked_keys": [
+    "130",
+    "129",
+    "132",
+    "131",
+    "496",
+    "492",
+    "308",
+    "275",
+    "376",
+    "118"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "run": 1,
+   "question_id": "q2",
+   "latency_ms": 6.566458003362641,
+   "ranked_keys": [
+    "130",
+    "129",
+    "384",
+    "227",
+    "124",
+    "118",
+    "220",
+    "526",
+    "308",
+    "415"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "run": 1,
+   "question_id": "q3",
+   "latency_ms": 9.412250015884638,
+   "ranked_keys": [
+    "182",
+    "185",
+    "427",
+    "188",
+    "190",
+    "189",
+    "193",
+    "181",
+    "415",
+    "198"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "run": 1,
+   "question_id": "q4",
+   "latency_ms": 10.107625013915822,
+   "ranked_keys": [
+    "192",
+    "188",
+    "189",
+    "416",
+    "427",
+    "190",
+    "185",
+    "478",
+    "206",
+    "415"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "run": 1,
+   "question_id": "q5",
+   "latency_ms": 10.223999997833744,
+   "ranked_keys": [
+    "192",
+    "289",
+    "264",
+    "247",
+    "234",
+    "273",
+    "333",
+    "188",
+    "173",
+    "178"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "run": 1,
+   "question_id": "q6",
+   "latency_ms": 10.533624998060986,
+   "ranked_keys": [
+    "401",
+    "218",
+    "418",
+    "222",
+    "231",
+    "406",
+    "402",
+    "221",
+    "429",
+    "242"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "run": 1,
+   "question_id": "q7",
+   "latency_ms": 7.970957987708971,
+   "ranked_keys": [
+    "218",
+    "242",
+    "402",
+    "481",
+    "400",
+    "401",
+    "219",
+    "230",
+    "439",
+    "483"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "run": 1,
+   "question_id": "q8",
+   "latency_ms": 10.31420801882632,
+   "ranked_keys": [
+    "405",
+    "400",
+    "404",
+    "237",
+    "407",
+    "514",
+    "409",
+    "516",
+    "227",
+    "467"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "run": 1,
+   "question_id": "q9",
+   "latency_ms": 9.359249990666285,
+   "ranked_keys": [
+    "148",
+    "432",
+    "259",
+    "452",
+    "361",
+    "102",
+    "439",
+    "453",
+    "465",
+    "434"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "run": 1,
+   "question_id": "q10",
+   "latency_ms": 10.339667001971975,
+   "ranked_keys": [
+    "457",
+    "149",
+    "452",
+    "456",
+    "454",
+    "170",
+    "453",
+    "458",
+    "153",
+    "460"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "run": 1,
+   "question_id": "q11",
+   "latency_ms": 11.422791023505852,
+   "ranked_keys": [
+    "9",
+    "253",
+    "254",
+    "275",
+    "566",
+    "110",
+    "117",
+    "165",
+    "160",
+    "288"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "run": 1,
+   "question_id": "q12",
+   "latency_ms": 11.74233399797231,
+   "ranked_keys": [
+    "146",
+    "200",
+    "510",
+    "499",
+    "137",
+    "517",
+    "145",
+    "116",
+    "344",
+    "129"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "run": 1,
+   "question_id": "q13",
+   "latency_ms": 10.938999999780208,
+   "ranked_keys": [
+    "173",
+    "286",
+    "333",
+    "335",
+    "289",
+    "234",
+    "440",
+    "285",
+    "262",
+    "98"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "run": 1,
+   "question_id": "q14",
+   "latency_ms": 10.766249994048849,
+   "ranked_keys": [
+    "142",
+    "321",
+    "406",
+    "242",
+    "145",
+    "327",
+    "151",
+    "405",
+    "138",
+    "333"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "run": 1,
+   "question_id": "q15",
+   "latency_ms": 9.771458979230374,
+   "ranked_keys": [
+    "151",
+    "138",
+    "144",
+    "269",
+    "140",
+    "320",
+    "210",
+    "145",
+    "153",
+    "189"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "run": 1,
+   "question_id": "q16",
+   "latency_ms": 8.987665991298854,
+   "ranked_keys": [
+    "193",
+    "427",
+    "188",
+    "478",
+    "181",
+    "190",
+    "192",
+    "208",
+    "184",
+    "187"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "run": 1,
+   "question_id": "q17",
+   "latency_ms": 11.74791599623859,
+   "ranked_keys": [
+    "189",
+    "190",
+    "116",
+    "45",
+    "454",
+    "453",
+    "200",
+    "262",
+    "193",
+    "479"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "run": 1,
+   "question_id": "q18",
+   "latency_ms": 9.354083013022318,
+   "ranked_keys": [
+    "341",
+    "342",
+    "343",
+    "564",
+    "321",
+    "23",
+    "318",
+    "320",
+    "338",
+    "488"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "run": 1,
+   "question_id": "q19",
+   "latency_ms": 13.066292012808844,
+   "ranked_keys": [
+    "125",
+    "171",
+    "104",
+    "273",
+    "172",
+    "274",
+    "107",
+    "36",
+    "168",
+    "12"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "run": 1,
+   "question_id": "q20",
+   "latency_ms": 10.565584001597017,
+   "ranked_keys": [
+    "531",
+    "532",
+    "356",
+    "530",
+    "180",
+    "359",
+    "533",
+    "179",
+    "355",
+    "527"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "run": 2,
+   "question_id": "q1",
+   "latency_ms": 8.766292012296617,
+   "ranked_keys": [
+    "130",
+    "129",
+    "132",
+    "131",
+    "496",
+    "492",
+    "308",
+    "275",
+    "376",
+    "118"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "run": 2,
+   "question_id": "q2",
+   "latency_ms": 7.303374994080514,
+   "ranked_keys": [
+    "130",
+    "129",
+    "384",
+    "227",
+    "124",
+    "118",
+    "220",
+    "526",
+    "308",
+    "415"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "run": 2,
+   "question_id": "q3",
+   "latency_ms": 8.972417010227218,
+   "ranked_keys": [
+    "182",
+    "185",
+    "427",
+    "188",
+    "190",
+    "189",
+    "193",
+    "181",
+    "415",
+    "198"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "run": 2,
+   "question_id": "q4",
+   "latency_ms": 10.382375010522082,
+   "ranked_keys": [
+    "192",
+    "188",
+    "189",
+    "416",
+    "427",
+    "190",
+    "185",
+    "478",
+    "206",
+    "415"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "run": 2,
+   "question_id": "q5",
+   "latency_ms": 9.140790993114933,
+   "ranked_keys": [
+    "192",
+    "289",
+    "264",
+    "247",
+    "234",
+    "273",
+    "333",
+    "188",
+    "173",
+    "178"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "run": 2,
+   "question_id": "q6",
+   "latency_ms": 11.855624994495884,
+   "ranked_keys": [
+    "401",
+    "218",
+    "418",
+    "222",
+    "231",
+    "406",
+    "402",
+    "221",
+    "429",
+    "242"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "run": 2,
+   "question_id": "q7",
+   "latency_ms": 9.583290986483917,
+   "ranked_keys": [
+    "218",
+    "242",
+    "402",
+    "481",
+    "400",
+    "401",
+    "219",
+    "230",
+    "439",
+    "483"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "run": 2,
+   "question_id": "q8",
+   "latency_ms": 12.29741601855494,
+   "ranked_keys": [
+    "405",
+    "400",
+    "404",
+    "237",
+    "407",
+    "514",
+    "409",
+    "516",
+    "227",
+    "467"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "run": 2,
+   "question_id": "q9",
+   "latency_ms": 16.78337500197813,
+   "ranked_keys": [
+    "148",
+    "432",
+    "259",
+    "452",
+    "361",
+    "102",
+    "439",
+    "453",
+    "465",
+    "434"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "run": 2,
+   "question_id": "q10",
+   "latency_ms": 16.17716602049768,
+   "ranked_keys": [
+    "457",
+    "149",
+    "452",
+    "456",
+    "454",
+    "170",
+    "453",
+    "458",
+    "153",
+    "460"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "run": 2,
+   "question_id": "q11",
+   "latency_ms": 11.088500003097579,
+   "ranked_keys": [
+    "9",
+    "253",
+    "254",
+    "275",
+    "566",
+    "110",
+    "117",
+    "165",
+    "160",
+    "288"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "run": 2,
+   "question_id": "q12",
+   "latency_ms": 11.309666995657608,
+   "ranked_keys": [
+    "146",
+    "200",
+    "510",
+    "499",
+    "137",
+    "517",
+    "145",
+    "116",
+    "344",
+    "129"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "run": 2,
+   "question_id": "q13",
+   "latency_ms": 9.798458981094882,
+   "ranked_keys": [
+    "173",
+    "286",
+    "333",
+    "335",
+    "289",
+    "234",
+    "440",
+    "285",
+    "262",
+    "98"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "run": 2,
+   "question_id": "q14",
+   "latency_ms": 10.510624997550622,
+   "ranked_keys": [
+    "142",
+    "321",
+    "406",
+    "242",
+    "145",
+    "327",
+    "151",
+    "405",
+    "138",
+    "333"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "run": 2,
+   "question_id": "q15",
+   "latency_ms": 11.956041998928413,
+   "ranked_keys": [
+    "151",
+    "138",
+    "144",
+    "269",
+    "140",
+    "320",
+    "210",
+    "145",
+    "153",
+    "189"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "run": 2,
+   "question_id": "q16",
+   "latency_ms": 14.263208984630182,
+   "ranked_keys": [
+    "193",
+    "427",
+    "188",
+    "478",
+    "181",
+    "190",
+    "192",
+    "208",
+    "184",
+    "187"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "run": 2,
+   "question_id": "q17",
+   "latency_ms": 16.170041024452075,
+   "ranked_keys": [
+    "189",
+    "190",
+    "116",
+    "45",
+    "454",
+    "453",
+    "200",
+    "262",
+    "193",
+    "479"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "run": 2,
+   "question_id": "q18",
+   "latency_ms": 8.720083977095783,
+   "ranked_keys": [
+    "341",
+    "342",
+    "343",
+    "564",
+    "321",
+    "23",
+    "318",
+    "320",
+    "338",
+    "488"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "run": 2,
+   "question_id": "q19",
+   "latency_ms": 14.628083998104557,
+   "ranked_keys": [
+    "125",
+    "171",
+    "104",
+    "273",
+    "172",
+    "274",
+    "107",
+    "36",
+    "168",
+    "12"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "run": 2,
+   "question_id": "q20",
+   "latency_ms": 9.711582999443635,
+   "ranked_keys": [
+    "531",
+    "532",
+    "356",
+    "530",
+    "180",
+    "359",
+    "533",
+    "179",
+    "355",
+    "527"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "run": 3,
+   "question_id": "q1",
+   "latency_ms": 8.157042000675574,
+   "ranked_keys": [
+    "130",
+    "129",
+    "132",
+    "131",
+    "496",
+    "492",
+    "308",
+    "275",
+    "376",
+    "118"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "run": 3,
+   "question_id": "q2",
+   "latency_ms": 6.186207989230752,
+   "ranked_keys": [
+    "130",
+    "129",
+    "384",
+    "227",
+    "124",
+    "118",
+    "220",
+    "526",
+    "308",
+    "415"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "run": 3,
+   "question_id": "q3",
+   "latency_ms": 8.191457978682593,
+   "ranked_keys": [
+    "182",
+    "185",
+    "427",
+    "188",
+    "190",
+    "189",
+    "193",
+    "181",
+    "415",
+    "198"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "run": 3,
+   "question_id": "q4",
+   "latency_ms": 7.91266601299867,
+   "ranked_keys": [
+    "192",
+    "188",
+    "189",
+    "416",
+    "427",
+    "190",
+    "185",
+    "478",
+    "206",
+    "415"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "run": 3,
+   "question_id": "q5",
+   "latency_ms": 8.266374992672354,
+   "ranked_keys": [
+    "192",
+    "289",
+    "264",
+    "247",
+    "234",
+    "273",
+    "333",
+    "188",
+    "173",
+    "178"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "run": 3,
+   "question_id": "q6",
+   "latency_ms": 8.206291997339576,
+   "ranked_keys": [
+    "401",
+    "218",
+    "418",
+    "222",
+    "231",
+    "406",
+    "402",
+    "221",
+    "429",
+    "242"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "run": 3,
+   "question_id": "q7",
+   "latency_ms": 6.91679201554507,
+   "ranked_keys": [
+    "218",
+    "242",
+    "402",
+    "481",
+    "400",
+    "401",
+    "219",
+    "230",
+    "439",
+    "483"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "run": 3,
+   "question_id": "q8",
+   "latency_ms": 8.832666993839666,
+   "ranked_keys": [
+    "405",
+    "400",
+    "404",
+    "237",
+    "407",
+    "514",
+    "409",
+    "516",
+    "227",
+    "467"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "run": 3,
+   "question_id": "q9",
+   "latency_ms": 10.061791981570423,
+   "ranked_keys": [
+    "148",
+    "432",
+    "259",
+    "452",
+    "361",
+    "102",
+    "439",
+    "453",
+    "465",
+    "434"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "run": 3,
+   "question_id": "q10",
+   "latency_ms": 9.66058298945427,
+   "ranked_keys": [
+    "457",
+    "149",
+    "452",
+    "456",
+    "454",
+    "170",
+    "453",
+    "458",
+    "153",
+    "460"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "run": 3,
+   "question_id": "q11",
+   "latency_ms": 10.225709003861994,
+   "ranked_keys": [
+    "9",
+    "253",
+    "254",
+    "275",
+    "566",
+    "110",
+    "117",
+    "165",
+    "160",
+    "288"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "run": 3,
+   "question_id": "q12",
+   "latency_ms": 9.749332995852455,
+   "ranked_keys": [
+    "146",
+    "200",
+    "510",
+    "499",
+    "137",
+    "517",
+    "145",
+    "116",
+    "344",
+    "129"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "run": 3,
+   "question_id": "q13",
+   "latency_ms": 10.757874988485128,
+   "ranked_keys": [
+    "173",
+    "286",
+    "333",
+    "335",
+    "289",
+    "234",
+    "440",
+    "285",
+    "262",
+    "98"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "run": 3,
+   "question_id": "q14",
+   "latency_ms": 10.689292015740648,
+   "ranked_keys": [
+    "142",
+    "321",
+    "406",
+    "242",
+    "145",
+    "327",
+    "151",
+    "405",
+    "138",
+    "333"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "run": 3,
+   "question_id": "q15",
+   "latency_ms": 9.058166993781924,
+   "ranked_keys": [
+    "151",
+    "138",
+    "144",
+    "269",
+    "140",
+    "320",
+    "210",
+    "145",
+    "153",
+    "189"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "run": 3,
+   "question_id": "q16",
+   "latency_ms": 9.954917011782527,
+   "ranked_keys": [
+    "193",
+    "427",
+    "188",
+    "478",
+    "181",
+    "190",
+    "192",
+    "208",
+    "184",
+    "187"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "run": 3,
+   "question_id": "q17",
+   "latency_ms": 10.516124981222674,
+   "ranked_keys": [
+    "189",
+    "190",
+    "116",
+    "45",
+    "454",
+    "453",
+    "200",
+    "262",
+    "193",
+    "479"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "run": 3,
+   "question_id": "q18",
+   "latency_ms": 9.700416994746774,
+   "ranked_keys": [
+    "341",
+    "342",
+    "343",
+    "564",
+    "321",
+    "23",
+    "318",
+    "320",
+    "338",
+    "488"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "run": 3,
+   "question_id": "q19",
+   "latency_ms": 10.898249980527908,
+   "ranked_keys": [
+    "125",
+    "171",
+    "104",
+    "273",
+    "172",
+    "274",
+    "107",
+    "36",
+    "168",
+    "12"
+   ]
+  },
+  {
+   "db": "qdrant",
+   "mode": "hybrid",
+   "run": 3,
+   "question_id": "q20",
+   "latency_ms": 13.324666011612862,
+   "ranked_keys": [
+    "531",
+    "532",
+    "356",
+    "530",
+    "180",
+    "359",
+    "533",
+    "179",
+    "355",
+    "527"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "run": 1,
+   "question_id": "q1",
+   "latency_ms": 562.5366250169463,
+   "ranked_keys": [
+    "130",
+    "129",
+    "384",
+    "308",
+    "132",
+    "131",
+    "415",
+    "275",
+    "416",
+    "185"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "run": 1,
+   "question_id": "q2",
+   "latency_ms": 424.04645899659954,
+   "ranked_keys": [
+    "130",
+    "129",
+    "384",
+    "227",
+    "124",
+    "118",
+    "220",
+    "526",
+    "308",
+    "415"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "run": 1,
+   "question_id": "q3",
+   "latency_ms": 400.0413329922594,
+   "ranked_keys": [
+    "182",
+    "478",
+    "185",
+    "427",
+    "416",
+    "415",
+    "190",
+    "193",
+    "207",
+    "189"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "run": 1,
+   "question_id": "q4",
+   "latency_ms": 202.05287501448765,
+   "ranked_keys": [
+    "192",
+    "188",
+    "416",
+    "427",
+    "189",
+    "478",
+    "185",
+    "191",
+    "186",
+    "194"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "run": 1,
+   "question_id": "q5",
+   "latency_ms": 401.6722079832107,
+   "ranked_keys": [
+    "234",
+    "289",
+    "333",
+    "173",
+    "440",
+    "290",
+    "159",
+    "247",
+    "150",
+    "149"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "run": 1,
+   "question_id": "q6",
+   "latency_ms": 398.20420800242573,
+   "ranked_keys": [
+    "218",
+    "401",
+    "402",
+    "418",
+    "222",
+    "216",
+    "221",
+    "231",
+    "217",
+    "230"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "run": 1,
+   "question_id": "q7",
+   "latency_ms": 199.14899999275804,
+   "ranked_keys": [
+    "218",
+    "242",
+    "402",
+    "481",
+    "400",
+    "401",
+    "219",
+    "230",
+    "439",
+    "483"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "run": 1,
+   "question_id": "q8",
+   "latency_ms": 399.37612498761155,
+   "ranked_keys": [
+    "405",
+    "404",
+    "406",
+    "237",
+    "400",
+    "401",
+    "402",
+    "407",
+    "516",
+    "403"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "run": 1,
+   "question_id": "q9",
+   "latency_ms": 400.9233340038918,
+   "ranked_keys": [
+    "116",
+    "148",
+    "259",
+    "432",
+    "149",
+    "140",
+    "147",
+    "452",
+    "434",
+    "138"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "run": 1,
+   "question_id": "q10",
+   "latency_ms": 401.39641700079665,
+   "ranked_keys": [
+    "457",
+    "453",
+    "452",
+    "456",
+    "454",
+    "460",
+    "125",
+    "11",
+    "149",
+    "590"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "run": 1,
+   "question_id": "q11",
+   "latency_ms": 399.818875011988,
+   "ranked_keys": [
+    "253",
+    "420",
+    "227",
+    "498",
+    "245",
+    "257",
+    "275",
+    "233",
+    "472",
+    "254"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "run": 1,
+   "question_id": "q12",
+   "latency_ms": 399.84445899608545,
+   "ranked_keys": [
+    "454",
+    "145",
+    "160",
+    "510",
+    "137",
+    "200",
+    "499",
+    "165",
+    "506",
+    "146"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "run": 1,
+   "question_id": "q13",
+   "latency_ms": 399.4857920042705,
+   "ranked_keys": [
+    "173",
+    "234",
+    "333",
+    "440",
+    "289",
+    "286",
+    "442",
+    "335",
+    "174",
+    "324"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "run": 1,
+   "question_id": "q14",
+   "latency_ms": 400.8351660158951,
+   "ranked_keys": [
+    "325",
+    "143",
+    "364",
+    "326",
+    "324",
+    "269",
+    "232",
+    "147",
+    "321",
+    "454"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "run": 1,
+   "question_id": "q15",
+   "latency_ms": 395.7274580025114,
+   "ranked_keys": [
+    "151",
+    "140",
+    "309",
+    "138",
+    "144",
+    "143",
+    "269",
+    "152",
+    "145",
+    "357"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "run": 1,
+   "question_id": "q16",
+   "latency_ms": 410.05008399952203,
+   "ranked_keys": [
+    "186",
+    "478",
+    "207",
+    "182",
+    "427",
+    "193",
+    "190",
+    "188",
+    "437",
+    "184"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "run": 1,
+   "question_id": "q17",
+   "latency_ms": 393.6216250003781,
+   "ranked_keys": [
+    "189",
+    "116",
+    "190",
+    "186",
+    "479",
+    "220",
+    "477",
+    "564",
+    "193",
+    "145"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "run": 1,
+   "question_id": "q18",
+   "latency_ms": 399.04866699362174,
+   "ranked_keys": [
+    "341",
+    "342",
+    "343",
+    "564",
+    "321",
+    "23",
+    "318",
+    "320",
+    "338",
+    "488"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "run": 1,
+   "question_id": "q19",
+   "latency_ms": 397.85025001037866,
+   "ranked_keys": [
+    "125",
+    "171",
+    "109",
+    "107",
+    "172",
+    "104",
+    "168",
+    "12",
+    "352",
+    "552"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "run": 1,
+   "question_id": "q20",
+   "latency_ms": 202.0492920128163,
+   "ranked_keys": [
+    "531",
+    "532",
+    "356",
+    "8",
+    "154",
+    "359",
+    "358",
+    "530",
+    "15",
+    "150"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "run": 2,
+   "question_id": "q1",
+   "latency_ms": 401.49483300046995,
+   "ranked_keys": [
+    "130",
+    "129",
+    "384",
+    "308",
+    "132",
+    "131",
+    "415",
+    "275",
+    "416",
+    "185"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "run": 2,
+   "question_id": "q2",
+   "latency_ms": 397.05833402695134,
+   "ranked_keys": [
+    "130",
+    "129",
+    "384",
+    "227",
+    "124",
+    "118",
+    "220",
+    "526",
+    "308",
+    "415"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "run": 2,
+   "question_id": "q3",
+   "latency_ms": 402.4489579896908,
+   "ranked_keys": [
+    "182",
+    "478",
+    "185",
+    "427",
+    "416",
+    "415",
+    "190",
+    "193",
+    "207",
+    "189"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "run": 2,
+   "question_id": "q4",
+   "latency_ms": 398.7539580266457,
+   "ranked_keys": [
+    "192",
+    "188",
+    "416",
+    "427",
+    "189",
+    "478",
+    "185",
+    "191",
+    "186",
+    "194"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "run": 2,
+   "question_id": "q5",
+   "latency_ms": 402.1798750036396,
+   "ranked_keys": [
+    "234",
+    "289",
+    "333",
+    "173",
+    "440",
+    "290",
+    "159",
+    "247",
+    "150",
+    "149"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "run": 2,
+   "question_id": "q6",
+   "latency_ms": 399.864416976925,
+   "ranked_keys": [
+    "218",
+    "401",
+    "402",
+    "418",
+    "222",
+    "216",
+    "221",
+    "231",
+    "217",
+    "230"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "run": 2,
+   "question_id": "q7",
+   "latency_ms": 1098.6734170001,
+   "ranked_keys": [
+    "218",
+    "242",
+    "402",
+    "481",
+    "400",
+    "401",
+    "219",
+    "230",
+    "439",
+    "483"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "run": 2,
+   "question_id": "q8",
+   "latency_ms": 298.7551669939421,
+   "ranked_keys": [
+    "405",
+    "404",
+    "406",
+    "237",
+    "400",
+    "401",
+    "402",
+    "407",
+    "516",
+    "403"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "run": 2,
+   "question_id": "q9",
+   "latency_ms": 401.6446250025183,
+   "ranked_keys": [
+    "116",
+    "148",
+    "259",
+    "432",
+    "149",
+    "140",
+    "147",
+    "452",
+    "434",
+    "138"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "run": 2,
+   "question_id": "q10",
+   "latency_ms": 402.54487498896196,
+   "ranked_keys": [
+    "457",
+    "453",
+    "452",
+    "456",
+    "454",
+    "460",
+    "125",
+    "11",
+    "149",
+    "590"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "run": 2,
+   "question_id": "q11",
+   "latency_ms": 397.283124999376,
+   "ranked_keys": [
+    "253",
+    "420",
+    "227",
+    "498",
+    "245",
+    "257",
+    "275",
+    "233",
+    "472",
+    "254"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "run": 2,
+   "question_id": "q12",
+   "latency_ms": 400.82979199360125,
+   "ranked_keys": [
+    "454",
+    "145",
+    "160",
+    "510",
+    "137",
+    "200",
+    "499",
+    "165",
+    "506",
+    "146"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "run": 2,
+   "question_id": "q13",
+   "latency_ms": 398.3645410044119,
+   "ranked_keys": [
+    "173",
+    "234",
+    "333",
+    "440",
+    "289",
+    "286",
+    "442",
+    "335",
+    "174",
+    "324"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "run": 2,
+   "question_id": "q14",
+   "latency_ms": 201.86916599050164,
+   "ranked_keys": [
+    "325",
+    "143",
+    "364",
+    "326",
+    "324",
+    "269",
+    "232",
+    "147",
+    "321",
+    "454"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "run": 2,
+   "question_id": "q15",
+   "latency_ms": 400.8392500109039,
+   "ranked_keys": [
+    "151",
+    "140",
+    "309",
+    "138",
+    "144",
+    "143",
+    "269",
+    "152",
+    "145",
+    "357"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "run": 2,
+   "question_id": "q16",
+   "latency_ms": 398.66491602151655,
+   "ranked_keys": [
+    "186",
+    "478",
+    "207",
+    "182",
+    "427",
+    "193",
+    "190",
+    "188",
+    "437",
+    "184"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "run": 2,
+   "question_id": "q17",
+   "latency_ms": 355.4706250142772,
+   "ranked_keys": [
+    "189",
+    "116",
+    "190",
+    "186",
+    "479",
+    "220",
+    "477",
+    "564",
+    "193",
+    "145"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "run": 2,
+   "question_id": "q18",
+   "latency_ms": 443.75004098401405,
+   "ranked_keys": [
+    "341",
+    "342",
+    "343",
+    "564",
+    "321",
+    "23",
+    "318",
+    "320",
+    "338",
+    "488"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "run": 2,
+   "question_id": "q19",
+   "latency_ms": 201.69412501854822,
+   "ranked_keys": [
+    "125",
+    "171",
+    "109",
+    "107",
+    "172",
+    "104",
+    "168",
+    "12",
+    "352",
+    "552"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "run": 2,
+   "question_id": "q20",
+   "latency_ms": 397.59375000721775,
+   "ranked_keys": [
+    "531",
+    "532",
+    "356",
+    "8",
+    "154",
+    "359",
+    "358",
+    "530",
+    "15",
+    "150"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "run": 3,
+   "question_id": "q1",
+   "latency_ms": 400.0895000062883,
+   "ranked_keys": [
+    "130",
+    "129",
+    "384",
+    "308",
+    "132",
+    "131",
+    "415",
+    "275",
+    "416",
+    "185"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "run": 3,
+   "question_id": "q2",
+   "latency_ms": 200.33616598811932,
+   "ranked_keys": [
+    "130",
+    "129",
+    "384",
+    "227",
+    "124",
+    "118",
+    "220",
+    "526",
+    "308",
+    "415"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "run": 3,
+   "question_id": "q3",
+   "latency_ms": 401.9127500068862,
+   "ranked_keys": [
+    "182",
+    "478",
+    "185",
+    "427",
+    "416",
+    "415",
+    "190",
+    "193",
+    "207",
+    "189"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "run": 3,
+   "question_id": "q4",
+   "latency_ms": 400.90658399276435,
+   "ranked_keys": [
+    "192",
+    "188",
+    "416",
+    "427",
+    "189",
+    "478",
+    "185",
+    "191",
+    "186",
+    "194"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "run": 3,
+   "question_id": "q5",
+   "latency_ms": 199.20279100188054,
+   "ranked_keys": [
+    "234",
+    "289",
+    "333",
+    "173",
+    "440",
+    "290",
+    "159",
+    "247",
+    "150",
+    "149"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "run": 3,
+   "question_id": "q6",
+   "latency_ms": 198.74400002299808,
+   "ranked_keys": [
+    "218",
+    "401",
+    "402",
+    "418",
+    "222",
+    "216",
+    "221",
+    "231",
+    "217",
+    "230"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "run": 3,
+   "question_id": "q7",
+   "latency_ms": 401.94283399614505,
+   "ranked_keys": [
+    "218",
+    "242",
+    "402",
+    "481",
+    "400",
+    "401",
+    "219",
+    "230",
+    "439",
+    "483"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "run": 3,
+   "question_id": "q8",
+   "latency_ms": 400.15058300923556,
+   "ranked_keys": [
+    "405",
+    "404",
+    "406",
+    "237",
+    "400",
+    "401",
+    "402",
+    "407",
+    "516",
+    "403"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "run": 3,
+   "question_id": "q9",
+   "latency_ms": 399.5326249860227,
+   "ranked_keys": [
+    "116",
+    "148",
+    "259",
+    "432",
+    "149",
+    "140",
+    "147",
+    "452",
+    "434",
+    "138"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "run": 3,
+   "question_id": "q10",
+   "latency_ms": 399.71095899818465,
+   "ranked_keys": [
+    "457",
+    "453",
+    "452",
+    "456",
+    "454",
+    "460",
+    "125",
+    "11",
+    "149",
+    "590"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "run": 3,
+   "question_id": "q11",
+   "latency_ms": 399.3209159816615,
+   "ranked_keys": [
+    "253",
+    "420",
+    "227",
+    "498",
+    "245",
+    "257",
+    "275",
+    "233",
+    "472",
+    "254"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "run": 3,
+   "question_id": "q12",
+   "latency_ms": 200.60224999906495,
+   "ranked_keys": [
+    "454",
+    "145",
+    "160",
+    "510",
+    "137",
+    "200",
+    "499",
+    "165",
+    "506",
+    "146"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "run": 3,
+   "question_id": "q13",
+   "latency_ms": 401.92187498905696,
+   "ranked_keys": [
+    "173",
+    "234",
+    "333",
+    "440",
+    "289",
+    "286",
+    "442",
+    "335",
+    "174",
+    "324"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "run": 3,
+   "question_id": "q14",
+   "latency_ms": 399.0812910196837,
+   "ranked_keys": [
+    "325",
+    "143",
+    "364",
+    "326",
+    "324",
+    "269",
+    "232",
+    "147",
+    "321",
+    "454"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "run": 3,
+   "question_id": "q15",
+   "latency_ms": 399.61612501065247,
+   "ranked_keys": [
+    "151",
+    "140",
+    "309",
+    "138",
+    "144",
+    "143",
+    "269",
+    "152",
+    "145",
+    "357"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "run": 3,
+   "question_id": "q16",
+   "latency_ms": 198.60866601811722,
+   "ranked_keys": [
+    "186",
+    "478",
+    "207",
+    "182",
+    "427",
+    "193",
+    "190",
+    "188",
+    "437",
+    "184"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "run": 3,
+   "question_id": "q17",
+   "latency_ms": 201.24637498520315,
+   "ranked_keys": [
+    "189",
+    "116",
+    "190",
+    "186",
+    "479",
+    "220",
+    "477",
+    "564",
+    "193",
+    "145"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "run": 3,
+   "question_id": "q18",
+   "latency_ms": 402.099333005026,
+   "ranked_keys": [
+    "341",
+    "342",
+    "343",
+    "564",
+    "321",
+    "23",
+    "318",
+    "320",
+    "338",
+    "488"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "run": 3,
+   "question_id": "q19",
+   "latency_ms": 398.7082499952521,
+   "ranked_keys": [
+    "125",
+    "171",
+    "109",
+    "107",
+    "172",
+    "104",
+    "168",
+    "12",
+    "352",
+    "552"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "dense",
+   "run": 3,
+   "question_id": "q20",
+   "latency_ms": 703.7750419985969,
+   "ranked_keys": [
+    "531",
+    "532",
+    "356",
+    "8",
+    "154",
+    "359",
+    "358",
+    "530",
+    "15",
+    "150"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "run": 1,
+   "question_id": "q1",
+   "latency_ms": 800.1437920029275,
+   "ranked_keys": [
+    "130",
+    "129",
+    "132",
+    "131",
+    "496",
+    "492",
+    "308",
+    "275",
+    "376",
+    "118"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "run": 1,
+   "question_id": "q2",
+   "latency_ms": 597.3606670158915,
+   "ranked_keys": [
+    "130",
+    "129",
+    "384",
+    "227",
+    "124",
+    "118",
+    "220",
+    "526",
+    "308",
+    "415"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "run": 1,
+   "question_id": "q3",
+   "latency_ms": 601.8652910133824,
+   "ranked_keys": [
+    "182",
+    "185",
+    "427",
+    "188",
+    "190",
+    "189",
+    "193",
+    "181",
+    "415",
+    "198"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "run": 1,
+   "question_id": "q4",
+   "latency_ms": 800.4864160029683,
+   "ranked_keys": [
+    "192",
+    "188",
+    "189",
+    "416",
+    "427",
+    "190",
+    "185",
+    "478",
+    "206",
+    "415"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "run": 1,
+   "question_id": "q5",
+   "latency_ms": 1002.7338330110069,
+   "ranked_keys": [
+    "192",
+    "289",
+    "264",
+    "247",
+    "234",
+    "273",
+    "333",
+    "188",
+    "173",
+    "178"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "run": 1,
+   "question_id": "q6",
+   "latency_ms": 794.1841249994468,
+   "ranked_keys": [
+    "401",
+    "218",
+    "418",
+    "222",
+    "231",
+    "406",
+    "402",
+    "221",
+    "429",
+    "242"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "run": 1,
+   "question_id": "q7",
+   "latency_ms": 804.2703329992946,
+   "ranked_keys": [
+    "218",
+    "242",
+    "402",
+    "481",
+    "400",
+    "401",
+    "219",
+    "230",
+    "439",
+    "483"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "run": 1,
+   "question_id": "q8",
+   "latency_ms": 800.1091250043828,
+   "ranked_keys": [
+    "405",
+    "400",
+    "404",
+    "237",
+    "407",
+    "514",
+    "409",
+    "516",
+    "227",
+    "467"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "run": 1,
+   "question_id": "q9",
+   "latency_ms": 797.6192079950124,
+   "ranked_keys": [
+    "148",
+    "432",
+    "259",
+    "452",
+    "361",
+    "102",
+    "439",
+    "453",
+    "465",
+    "434"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "run": 1,
+   "question_id": "q10",
+   "latency_ms": 800.6908749812283,
+   "ranked_keys": [
+    "457",
+    "149",
+    "452",
+    "456",
+    "454",
+    "170",
+    "453",
+    "458",
+    "153",
+    "460"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "run": 1,
+   "question_id": "q11",
+   "latency_ms": 803.3261249947827,
+   "ranked_keys": [
+    "9",
+    "253",
+    "254",
+    "275",
+    "566",
+    "110",
+    "117",
+    "165",
+    "160",
+    "288"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "run": 1,
+   "question_id": "q12",
+   "latency_ms": 598.4189580194652,
+   "ranked_keys": [
+    "146",
+    "200",
+    "510",
+    "499",
+    "137",
+    "517",
+    "145",
+    "116",
+    "344",
+    "129"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "run": 1,
+   "question_id": "q13",
+   "latency_ms": 797.6634590013418,
+   "ranked_keys": [
+    "173",
+    "286",
+    "333",
+    "335",
+    "289",
+    "234",
+    "440",
+    "285",
+    "262",
+    "98"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "run": 1,
+   "question_id": "q14",
+   "latency_ms": 604.274625016842,
+   "ranked_keys": [
+    "142",
+    "321",
+    "406",
+    "242",
+    "145",
+    "327",
+    "151",
+    "405",
+    "138",
+    "333"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "run": 1,
+   "question_id": "q15",
+   "latency_ms": 1395.4207909991965,
+   "ranked_keys": [
+    "151",
+    "138",
+    "144",
+    "269",
+    "140",
+    "320",
+    "210",
+    "145",
+    "153",
+    "189"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "run": 1,
+   "question_id": "q16",
+   "latency_ms": 802.2550839814357,
+   "ranked_keys": [
+    "193",
+    "427",
+    "188",
+    "478",
+    "181",
+    "190",
+    "192",
+    "208",
+    "184",
+    "187"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "run": 1,
+   "question_id": "q17",
+   "latency_ms": 599.8497920227237,
+   "ranked_keys": [
+    "189",
+    "190",
+    "116",
+    "45",
+    "454",
+    "453",
+    "200",
+    "262",
+    "193",
+    "479"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "run": 1,
+   "question_id": "q18",
+   "latency_ms": 795.4077500035055,
+   "ranked_keys": [
+    "341",
+    "342",
+    "343",
+    "564",
+    "321",
+    "23",
+    "318",
+    "320",
+    "338",
+    "488"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "run": 1,
+   "question_id": "q19",
+   "latency_ms": 812.6983330002986,
+   "ranked_keys": [
+    "125",
+    "171",
+    "104",
+    "273",
+    "172",
+    "274",
+    "107",
+    "36",
+    "168",
+    "12"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "run": 1,
+   "question_id": "q20",
+   "latency_ms": 594.2237089911941,
+   "ranked_keys": [
+    "531",
+    "532",
+    "356",
+    "530",
+    "180",
+    "359",
+    "533",
+    "179",
+    "355",
+    "527"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "run": 2,
+   "question_id": "q1",
+   "latency_ms": 598.4918749891222,
+   "ranked_keys": [
+    "130",
+    "129",
+    "132",
+    "131",
+    "496",
+    "492",
+    "308",
+    "275",
+    "376",
+    "118"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "run": 2,
+   "question_id": "q2",
+   "latency_ms": 795.429999998305,
+   "ranked_keys": [
+    "130",
+    "129",
+    "384",
+    "227",
+    "124",
+    "118",
+    "220",
+    "526",
+    "308",
+    "415"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "run": 2,
+   "question_id": "q3",
+   "latency_ms": 803.3005839970428,
+   "ranked_keys": [
+    "182",
+    "185",
+    "427",
+    "188",
+    "190",
+    "189",
+    "193",
+    "181",
+    "415",
+    "198"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "run": 2,
+   "question_id": "q4",
+   "latency_ms": 802.2693749808241,
+   "ranked_keys": [
+    "192",
+    "188",
+    "189",
+    "416",
+    "427",
+    "190",
+    "185",
+    "478",
+    "206",
+    "415"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "run": 2,
+   "question_id": "q5",
+   "latency_ms": 796.8594999983907,
+   "ranked_keys": [
+    "192",
+    "289",
+    "264",
+    "247",
+    "234",
+    "273",
+    "333",
+    "188",
+    "173",
+    "178"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "run": 2,
+   "question_id": "q6",
+   "latency_ms": 601.2047499825712,
+   "ranked_keys": [
+    "401",
+    "218",
+    "418",
+    "222",
+    "231",
+    "406",
+    "402",
+    "221",
+    "429",
+    "242"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "run": 2,
+   "question_id": "q7",
+   "latency_ms": 798.1921249884181,
+   "ranked_keys": [
+    "218",
+    "242",
+    "402",
+    "481",
+    "400",
+    "401",
+    "219",
+    "230",
+    "439",
+    "483"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "run": 2,
+   "question_id": "q8",
+   "latency_ms": 804.8689999850467,
+   "ranked_keys": [
+    "405",
+    "400",
+    "404",
+    "237",
+    "407",
+    "514",
+    "409",
+    "516",
+    "227",
+    "467"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "run": 2,
+   "question_id": "q9",
+   "latency_ms": 800.9379159775563,
+   "ranked_keys": [
+    "148",
+    "432",
+    "259",
+    "452",
+    "361",
+    "102",
+    "439",
+    "453",
+    "465",
+    "434"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "run": 2,
+   "question_id": "q10",
+   "latency_ms": 599.1773339919746,
+   "ranked_keys": [
+    "457",
+    "149",
+    "452",
+    "456",
+    "454",
+    "170",
+    "453",
+    "458",
+    "153",
+    "460"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "run": 2,
+   "question_id": "q11",
+   "latency_ms": 594.148915988626,
+   "ranked_keys": [
+    "9",
+    "253",
+    "254",
+    "275",
+    "566",
+    "110",
+    "117",
+    "165",
+    "160",
+    "288"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "run": 2,
+   "question_id": "q12",
+   "latency_ms": 804.0910409763455,
+   "ranked_keys": [
+    "146",
+    "200",
+    "510",
+    "499",
+    "137",
+    "517",
+    "145",
+    "116",
+    "344",
+    "129"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "run": 2,
+   "question_id": "q13",
+   "latency_ms": 599.1033330210485,
+   "ranked_keys": [
+    "173",
+    "286",
+    "333",
+    "335",
+    "289",
+    "234",
+    "440",
+    "285",
+    "262",
+    "98"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "run": 2,
+   "question_id": "q14",
+   "latency_ms": 800.5376670043916,
+   "ranked_keys": [
+    "142",
+    "321",
+    "406",
+    "242",
+    "145",
+    "327",
+    "151",
+    "405",
+    "138",
+    "333"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "run": 2,
+   "question_id": "q15",
+   "latency_ms": 803.4514590108301,
+   "ranked_keys": [
+    "151",
+    "138",
+    "144",
+    "269",
+    "140",
+    "320",
+    "210",
+    "145",
+    "153",
+    "189"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "run": 2,
+   "question_id": "q16",
+   "latency_ms": 596.7275000002701,
+   "ranked_keys": [
+    "193",
+    "427",
+    "188",
+    "478",
+    "181",
+    "190",
+    "192",
+    "208",
+    "184",
+    "187"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "run": 2,
+   "question_id": "q17",
+   "latency_ms": 802.802749996772,
+   "ranked_keys": [
+    "189",
+    "190",
+    "116",
+    "45",
+    "454",
+    "453",
+    "200",
+    "262",
+    "193",
+    "479"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "run": 2,
+   "question_id": "q18",
+   "latency_ms": 793.8155829906464,
+   "ranked_keys": [
+    "341",
+    "342",
+    "343",
+    "564",
+    "321",
+    "23",
+    "318",
+    "320",
+    "338",
+    "488"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "run": 2,
+   "question_id": "q19",
+   "latency_ms": 807.2228340024594,
+   "ranked_keys": [
+    "125",
+    "171",
+    "104",
+    "273",
+    "172",
+    "274",
+    "107",
+    "36",
+    "168",
+    "12"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "run": 2,
+   "question_id": "q20",
+   "latency_ms": 395.15816600760445,
+   "ranked_keys": [
+    "531",
+    "532",
+    "356",
+    "530",
+    "180",
+    "359",
+    "533",
+    "179",
+    "355",
+    "527"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "run": 3,
+   "question_id": "q1",
+   "latency_ms": 601.377874991158,
+   "ranked_keys": [
+    "130",
+    "129",
+    "132",
+    "131",
+    "496",
+    "492",
+    "308",
+    "275",
+    "376",
+    "118"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "run": 3,
+   "question_id": "q2",
+   "latency_ms": 800.2888330083806,
+   "ranked_keys": [
+    "130",
+    "129",
+    "384",
+    "227",
+    "124",
+    "118",
+    "220",
+    "526",
+    "308",
+    "415"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "run": 3,
+   "question_id": "q3",
+   "latency_ms": 598.1966670078691,
+   "ranked_keys": [
+    "182",
+    "185",
+    "427",
+    "188",
+    "190",
+    "189",
+    "193",
+    "181",
+    "415",
+    "198"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "run": 3,
+   "question_id": "q4",
+   "latency_ms": 801.0195829847362,
+   "ranked_keys": [
+    "192",
+    "188",
+    "189",
+    "416",
+    "427",
+    "190",
+    "185",
+    "478",
+    "206",
+    "415"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "run": 3,
+   "question_id": "q5",
+   "latency_ms": 803.0893329996616,
+   "ranked_keys": [
+    "192",
+    "289",
+    "264",
+    "247",
+    "234",
+    "273",
+    "333",
+    "188",
+    "173",
+    "178"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "run": 3,
+   "question_id": "q6",
+   "latency_ms": 601.8456669989973,
+   "ranked_keys": [
+    "401",
+    "218",
+    "418",
+    "222",
+    "231",
+    "406",
+    "402",
+    "221",
+    "429",
+    "242"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "run": 3,
+   "question_id": "q7",
+   "latency_ms": 795.494707999751,
+   "ranked_keys": [
+    "218",
+    "242",
+    "402",
+    "481",
+    "400",
+    "401",
+    "219",
+    "230",
+    "439",
+    "483"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "run": 3,
+   "question_id": "q8",
+   "latency_ms": 802.541665994795,
+   "ranked_keys": [
+    "405",
+    "400",
+    "404",
+    "237",
+    "407",
+    "514",
+    "409",
+    "516",
+    "227",
+    "467"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "run": 3,
+   "question_id": "q9",
+   "latency_ms": 601.8594579945784,
+   "ranked_keys": [
+    "148",
+    "432",
+    "259",
+    "452",
+    "361",
+    "102",
+    "439",
+    "453",
+    "465",
+    "434"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "run": 3,
+   "question_id": "q10",
+   "latency_ms": 1096.9753749959636,
+   "ranked_keys": [
+    "457",
+    "149",
+    "452",
+    "456",
+    "454",
+    "170",
+    "453",
+    "458",
+    "153",
+    "460"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "run": 3,
+   "question_id": "q11",
+   "latency_ms": 699.6915829950012,
+   "ranked_keys": [
+    "9",
+    "253",
+    "254",
+    "275",
+    "566",
+    "110",
+    "117",
+    "165",
+    "160",
+    "288"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "run": 3,
+   "question_id": "q12",
+   "latency_ms": 600.1310000137892,
+   "ranked_keys": [
+    "146",
+    "200",
+    "510",
+    "499",
+    "137",
+    "517",
+    "145",
+    "116",
+    "344",
+    "129"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "run": 3,
+   "question_id": "q13",
+   "latency_ms": 1400.8113330055494,
+   "ranked_keys": [
+    "173",
+    "286",
+    "333",
+    "335",
+    "289",
+    "234",
+    "440",
+    "285",
+    "262",
+    "98"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "run": 3,
+   "question_id": "q14",
+   "latency_ms": 599.8046250024345,
+   "ranked_keys": [
+    "142",
+    "321",
+    "406",
+    "242",
+    "145",
+    "327",
+    "151",
+    "405",
+    "138",
+    "333"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "run": 3,
+   "question_id": "q15",
+   "latency_ms": 732.0497919863556,
+   "ranked_keys": [
+    "151",
+    "138",
+    "144",
+    "269",
+    "140",
+    "320",
+    "210",
+    "145",
+    "153",
+    "189"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "run": 3,
+   "question_id": "q16",
+   "latency_ms": 871.9900000141934,
+   "ranked_keys": [
+    "193",
+    "427",
+    "188",
+    "478",
+    "181",
+    "190",
+    "192",
+    "208",
+    "184",
+    "187"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "run": 3,
+   "question_id": "q17",
+   "latency_ms": 795.0304170080926,
+   "ranked_keys": [
+    "189",
+    "190",
+    "116",
+    "45",
+    "454",
+    "453",
+    "200",
+    "262",
+    "193",
+    "479"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "run": 3,
+   "question_id": "q18",
+   "latency_ms": 597.4402079882566,
+   "ranked_keys": [
+    "341",
+    "342",
+    "343",
+    "564",
+    "321",
+    "23",
+    "318",
+    "320",
+    "338",
+    "488"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "run": 3,
+   "question_id": "q19",
+   "latency_ms": 805.0289170059841,
+   "ranked_keys": [
+    "125",
+    "171",
+    "104",
+    "273",
+    "172",
+    "274",
+    "107",
+    "36",
+    "168",
+    "12"
+   ]
+  },
+  {
+   "db": "milvus",
+   "mode": "hybrid",
+   "run": 3,
+   "question_id": "q20",
+   "latency_ms": 801.1218330066185,
+   "ranked_keys": [
+    "531",
+    "532",
+    "356",
+    "530",
+    "180",
+    "359",
+    "533",
+    "179",
+    "355",
+    "527"
+   ]
+  }
+ ]
+}

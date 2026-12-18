@@ -1,3 +1,20 @@
-{"id": "q1", "question": "Ishga olayotganda sinov muddati qancha bo'lishi mumkin?", "expected_article_keys": ["130"]}
-{"id": "q2", "question": "Haftasiga necha soat ishlash normal hisoblanadi?", "expected_article_keys": ["182"]}
-{"id": "q3", "question": "Ish joyida shahvoniy shilqimlik taqiqlanadimi?", "expected_article_keys": ["8-1"]}
+{"id": "q1", "type": "baseline", "trick": null, "question": "Ishga olayotganda sinov muddati qancha bo'lishi mumkin?", "expected_article_keys": ["130", "129"]}
+{"id": "q2", "type": "hard", "trick": "russian", "question": "Испытательный срок при приёме на работу сколько максимум?", "expected_article_keys": ["130"]}
+{"id": "q3", "type": "baseline", "trick": null, "question": "Haftasiga necha soat ishlash normal hisoblanadi?", "expected_article_keys": ["182"]}
+{"id": "q4", "type": "hard", "trick": "colloquial", "question": "Kechki 10 dan ertalabgacha smenada turaman, mening ish soatim boshqalarnikidan kammi?", "expected_article_keys": ["188"]}
+{"id": "q5", "type": "hard", "trick": "mixed_ru_uz", "question": "Nochnoy smenaga doplata qilinadimi?", "expected_article_keys": ["264"]}
+{"id": "q6", "type": "baseline", "trick": null, "question": "Yillik ta'til eng kamida necha kun bo'ladi?", "expected_article_keys": ["217"]}
+{"id": "q7", "type": "hard", "trick": "cyrillic", "question": "Йиллик отпуск кимларга кўпроқ берилади?", "expected_article_keys": ["218"]}
+{"id": "q8", "type": "hard", "trick": "colloquial", "question": "Bola kutayapman, tug'ruqdan oldin va keyin qancha uyda o'tirsam bo'ladi?", "expected_article_keys": ["404"]}
+{"id": "q9", "type": "baseline", "trick": null, "question": "Asosiy ishimdan tashqari yana bir joyda ishlasam bo'ladimi?", "expected_article_keys": ["432", "433"]}
+{"id": "q10", "type": "hard", "trick": "mixed_en_uz", "question": "Remote ishlash yoki work from home qonuniy rasmiylashtiriladimi?", "expected_article_keys": ["452", "453"]}
+{"id": "q11", "type": "baseline", "trick": null, "question": "Maosh qaysi muddatlarda berilishi kerak?", "expected_article_keys": ["253"]}
+{"id": "q12", "type": "hard", "trick": "scenario", "question": "Direktor ertaga kelma dedi, oldindan aytishi shart emasmidi?", "expected_article_keys": ["165"]}
+{"id": "q13", "type": "baseline", "trick": null, "question": "Ishdan bo'shatilganda kompensatsiya puli to'lanadimi?", "expected_article_keys": ["173"]}
+{"id": "q14", "type": "hard", "trick": "typos", "question": "uz xohishim bn ketmoqchi edm, zayavleniyani qaytib olsam boladimi", "expected_article_keys": ["160"]}
+{"id": "q15", "type": "baseline", "trick": null, "question": "Qanday hollarda xodim ishga qo'yilmaydi va ishdan chetlatiladi?", "expected_article_keys": ["151"]}
+{"id": "q16", "type": "hard", "trick": "scenario", "question": "Navro'z arafasida ham to'liq 8 soat ishlashim kerakmi?", "expected_article_keys": ["187"]}
+{"id": "q17", "type": "baseline", "trick": null, "question": "Ish beruvchi meni ortiqcha soat ishlashga majburlay oladimi?", "expected_article_keys": ["189"]}
+{"id": "q18", "type": "hard", "trick": "russian", "question": "Когда работник несёт полную материальную ответственность?", "expected_article_keys": ["341"]}
+{"id": "q19", "type": "baseline", "trick": null, "question": "Mehnat daftarchasi hali ham kerakmi?", "expected_article_keys": ["125"]}
+{"id": "q20", "type": "hard", "trick": "euphemism", "question": "Boshlig'im menga yoqmaydigan noo'rin gaplar aytib, tegajog'lik qilyapti, qonun himoya qiladimi?", "expected_article_keys": ["8-1"]}

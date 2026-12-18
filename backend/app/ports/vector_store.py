@@ -5,7 +5,7 @@ from typing import Protocol
 
 import numpy as np
 
-from app.domain.models import Chunk, Embedding, SearchFilters, SearchHit
+from app.domain.models import Chunk, Embedding, IndexReport, SearchFilters, SearchHit
 
 
 class VectorStore(Protocol):
@@ -39,6 +39,18 @@ class VectorStore(Protocol):
 
     def count(self) -> int:
         """Return the number of stored chunks."""
+        ...
+
+    def article_keys(self) -> set[str]:
+        """Return the distinct article_key values stored in the collection."""
+        ...
+
+    def index_report(self) -> IndexReport:
+        """Describe the dense index as the DB reports it (type, params, build state)."""
+        ...
+
+    def server_version(self) -> str:
+        """Return the DB server version."""
         ...
 
     def drop(self) -> None:

@@ -1,6 +1,7 @@
 """Domain models shared by ingestion, embedding and (later) the vector stores."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from typing import Literal
 
 import numpy as np
 from pydantic import BaseModel, ConfigDict, Field
@@ -78,6 +79,8 @@ class EvalQuestion(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     id: str
+    type: Literal["baseline", "hard"]
+    trick: str | None = None
     question: str
     expected_article_keys: list[str] = Field(min_length=1)
 
@@ -122,3 +125,16 @@ class AskResult(BaseModel):
     answer: str
     sources: list[Source]
     latency_ms: Latency
+
+
+@dataclass(frozen=True)
+class IndexReport:
+    """What a store reports about its dense index, used by the evaluation fairness checks."""
+
+    index_type: str
+    hnsw_m: int
+    hnsw_ef_construct: int
+    # True only if every non-empty segment searches the dense vectors through HNSW.
+    hnsw_ready: bool
+    segments: int
+    notes: list[str] = field(default_factory=list)

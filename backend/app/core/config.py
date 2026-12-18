@@ -34,6 +34,8 @@ class Settings(BaseSettings):
     top_k: int = 5
     # Candidates fetched per leg (dense / sparse) before dedupe and fusion; same for both DBs.
     candidate_k: int = 50
+    # Results requested per search in evaluation (MRR is computed over the top 10).
+    eval_top_k: int = 10
     collection_name: str = "mehnat_kodeksi"
     upsert_batch_size: int = 64
     dense_dim: int = 1024
