@@ -21,7 +21,6 @@ from importlib.metadata import version as pkg_version
 os.environ.setdefault("GRPC_VERBOSITY", "ERROR")
 
 from app.adapters import STORE_NAMES, make_store  # noqa: E402
-from app.adapters.milvus_store import SEARCH_CONSISTENCY
 from app.core.config import REPO_ROOT, Settings, get_settings
 from app.domain.models import Embedding
 from app.ports.vector_store import VectorStore
@@ -37,7 +36,7 @@ from app.services.evaluate import (
     score_question,
     validate_eval_questions,
 )
-from app.services.ingest import ingest, load_prepared
+from app.services.ingest import ingest, load_prepared, wait_until_indexed
 
 MODES = ("dense", "hybrid")
 WARMUP = 5
@@ -45,6 +44,7 @@ COMPOSE_PROJECT = "mehnat-kodeksi-rag"
 # Every container a DB needs, so its RAM footprint is complete.
 DB_SERVICES = {"qdrant": ["qdrant"], "milvus": ["milvus", "etcd", "minio"]}
 INDEX_TIMEOUT_S = 300
+CONSISTENCY_LEVELS = ("Strong", "Bounded", "Session", "Eventually")
 
 
 # ---------------------------------------------------------------- docker / environment
@@ -162,16 +162,6 @@ def environment(stores: dict[str, VectorStore]) -> dict[str, str]:
 # ---------------------------------------------------------------- benchmark steps
 
 
-def wait_for_hnsw(store: VectorStore) -> float:
-    """Poll until the store reports HNSW ready; return seconds waited (raises on timeout)."""
-    start = time.perf_counter()
-    while not store.index_report().hnsw_ready:
-        if time.perf_counter() - start > INDEX_TIMEOUT_S:
-            break  # the fairness check will fail with the store's own notes
-        time.sleep(1)
-    return time.perf_counter() - start
-
-
 def search_fn(store: VectorStore, mode: str, top_k: int):
     """Return a function running exactly the timed search call for one mode."""
     if mode == "dense":
@@ -283,7 +273,8 @@ def main() -> int:
         store.drop()
         with MemorySampler(containers[db]) as sampler:
             seconds = ingest(store, chunks, embeddings)
-            waited = wait_for_hnsw(store)
+            # On timeout the HNSW fairness check fails with the store's own notes.
+            _, waited = wait_until_indexed(store, INDEX_TIMEOUT_S)
         peak_samples[db] += sampler.samples
         ingest_info[db] = {"seconds": seconds, "hnsw_wait_seconds": waited}
         print(f"{db}: ingest {seconds:.2f}s, HNSW ready after {waited:.1f}s more")
@@ -292,11 +283,17 @@ def main() -> int:
     checks = fairness_checks(stores, settings, len(chunks), args.top_k, expected_keys)
     fairness_notes = []
     if "milvus" in stores:
+        level = settings.milvus_consistency_level
+        why = (
+            " Why: the data is static during measurement (ingest is flushed and every row is in "
+            "a sealed, HNSW-indexed segment before the first search), Bounded is Milvus' "
+            "default, and Strong adds a timestamp-sync wait to every search call. Qdrant has no "
+            "per-query consistency wait (writes were acknowledged with wait=True)."
+            if level == "Bounded"
+            else ""
+        )
         fairness_notes.append(
-            f"Milvus searches run with consistency_level={SEARCH_CONSISTENCY} (adapter setting); "
-            "with Strong, Milvus waits for a timestamp sync on every search call and the wait "
-            "is included in the measured latency. Qdrant has no per-query consistency wait "
-            "(writes were acknowledged with wait=True before searching)."
+            f"Milvus was measured with consistency_level={level} (MILVUS_CONSISTENCY_LEVEL).{why}"
         )
     if "qdrant" in stores:
         fairness_notes.append(
@@ -383,6 +380,42 @@ def main() -> int:
         memory[db]["peak_mib"] = max(peak_samples[db])
         memory[db]["samples"] = len(peak_samples[db])
 
+    # 6b. Milvus consistency probe: every question once per level and mode (after warm-up),
+    # compared with the measured run 1. Not part of the main table.
+    probe = None
+    if "milvus" in stores:
+        measured = {
+            (r["mode"], r["question_id"]): r["ranked_keys"][:5]
+            for r in runs
+            if r["db"] == "milvus" and r["run"] == 1
+        }
+        probe = {"measured_level": settings.milvus_consistency_level, "rows": []}
+        for level in CONSISTENCY_LEVELS:
+            store = make_store(
+                "milvus", settings.model_copy(update={"milvus_consistency_level": level})
+            )
+            for mode in modes:
+                search = search_fn(store, mode, args.top_k)
+                for emb in q_emb[:WARMUP]:
+                    search(emb)
+                lat, changed = [], []
+                for q, emb in zip(questions, q_emb, strict=True):
+                    start = time.perf_counter()
+                    hits = search(emb)
+                    lat.append((time.perf_counter() - start) * 1000)
+                    if hit_keys(hits)[:5] != measured[(mode, q.id)]:
+                        changed.append(q.id)
+                probe["rows"].append(
+                    {
+                        "level": level,
+                        "mode": mode,
+                        "p50_ms": percentile(lat, 50),
+                        "samples": len(lat),
+                        "top5_changed": changed,
+                    }
+                )
+            print(f"probe milvus consistency={level}: done")
+
     # 7. Metrics (quality from run 1; later runs are checked for identical rankings).
     by_id = {q.id: q for q in questions}
     per_question, summary, notes = [], [], []
@@ -451,6 +484,7 @@ def main() -> int:
         "meta": meta,
         "fairness": checks,
         "fairness_notes": fairness_notes,
+        "consistency_probe": probe,
         "ingest": ingest_info,
         "memory": memory,
         "summary": summary,

@@ -164,6 +164,29 @@ def render_report(data: dict[str, Any]) -> str:
         out += ["### Fairness notes", ""]
         out += [f"- {n}" for n in data["fairness_notes"]] + [""]
 
+    probe = data.get("consistency_probe")
+    if probe:
+        measured = probe["measured_level"]
+        out += ["### Fairness note: Milvus consistency level", ""]
+        out += [
+            "Each question searched once per level and mode after the same warm-up, on the "
+            f"same data; top 5 compared with the measured run ({measured}). Latency here is a "
+            "separate probe, not part of the main table.",
+            "",
+        ]
+        rows = []
+        for r in probe["rows"]:
+            n_changed = len(r["top5_changed"])
+            same = "yes" if not n_changed else f"no ({', '.join(r['top5_changed'])})"
+            rows.append([r["level"], r["mode"], _fmt(r["p50_ms"], 1), str(r["samples"]), same])
+        out += [
+            _table(
+                ["consistency", "mode", "p50 (ms)", "queries", f"top 5 same as {measured} run"],
+                rows,
+            ),
+            "",
+        ]
+
     out += ["## Main comparison", ""]
     header = [
         "DB", "Mode", "Recall@1", "Recall@5", f"MRR@{cfg['mrr_cutoff']}",

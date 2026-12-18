@@ -1,6 +1,7 @@
 """Application settings loaded from environment variables and the repo-root .env file."""
 
 from pathlib import Path
+from typing import Literal
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -24,6 +25,10 @@ class Settings(BaseSettings):
     milvus_host: str = "localhost"
     milvus_port: int = 19530
     milvus_health_port: int = 9091
+    # Read consistency for Milvus searches (API and benchmark). Data is static while serving and
+    # measuring, so Bounded (Milvus' default) returns the same results as Strong without
+    # Strong's per-call timestamp-sync wait.
+    milvus_consistency_level: Literal["Strong", "Bounded", "Session", "Eventually"] = "Bounded"
 
     # Shared index parameters (identical for both DBs)
     distance_metric: str = "cosine"

@@ -189,3 +189,18 @@ def ingest(store: "VectorStore", chunks: Sequence[Chunk], embeddings: Sequence[E
     store.create_collection()
     store.upsert(chunks, embeddings)
     return time.perf_counter() - start
+
+
+def wait_until_indexed(store: "VectorStore", timeout_s: float = 300.0) -> tuple[bool, float]:
+    """Poll until every row is served through HNSW (see VectorStore.index_report).
+
+    Returns (ready, seconds waited). Needed after ingest: e.g. Milvus serves just-flushed rows
+    from segments that are not sealed/indexed yet, and Bounded reads do not wait for them.
+    """
+    start = time.perf_counter()
+    while True:
+        if store.index_report().hnsw_ready:
+            return True, time.perf_counter() - start
+        if time.perf_counter() - start > timeout_s:
+            return False, time.perf_counter() - start
+        time.sleep(1)

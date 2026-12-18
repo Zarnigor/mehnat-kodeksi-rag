@@ -2,7 +2,7 @@
 
 ## Environment
 
-- **Date (UTC):** 2026-12-18 06:07
+- **Date (UTC):** 2026-12-18 06:16
 - **Host OS:** macOS-26.7.3-arm64-arm-64bit
 - **CPU:** Apple M5
 - **Host RAM:** 16 GiB
@@ -32,7 +32,7 @@
 ## Fairness checks
 
 - PASS — same chunk count in every collection: qdrant=594, milvus=594, source chunks=594
-- PASS — qdrant: HNSW built and used (no exact-search fallback): index=HNSW; 7 non-empty segments, each with its own HNSW graph
+- PASS — qdrant: HNSW built and used (no exact-search fallback): index=HNSW; 6 non-empty segments, each with its own HNSW graph
 - PASS — qdrant: HNSW params read back from the DB match config: M=16, ef_construct=200 (config M=16, ef_construct=200)
 - PASS — qdrant: every expected_article_key is ingested: all 22 present
 - PASS — milvus: HNSW built and used (no exact-search fallback): index=HNSW; indexed_rows=594 total_rows=594 state=Finished; 2 loaded segments (0 not sealed), 594 of 594 rows in sealed segments
@@ -42,17 +42,32 @@
 
 ### Fairness notes
 
-- Milvus searches run with consistency_level=Strong (adapter setting); with Strong, Milvus waits for a timestamp sync on every search call and the wait is included in the measured latency. Qdrant has no per-query consistency wait (writes were acknowledged with wait=True before searching).
+- Milvus was measured with consistency_level=Bounded (MILVUS_CONSISTENCY_LEVEL). Why: the data is static during measurement (ingest is flushed and every row is in a sealed, HNSW-indexed segment before the first search), Bounded is Milvus' default, and Strong adds a timestamp-sync wait to every search call. Qdrant has no per-query consistency wait (writes were acknowledged with wait=True).
 - Segment layout differs by engine design: Qdrant splits the collection into several segments, each with its own HNSW graph; Milvus serves sealed segments (see the HNSW check details for counts).
+
+### Fairness note: Milvus consistency level
+
+Each question searched once per level and mode after the same warm-up, on the same data; top 5 compared with the measured run (Bounded). Latency here is a separate probe, not part of the main table.
+
+| consistency | mode | p50 (ms) | queries | top 5 same as Bounded run |
+|---|---|---|---|---|
+| Strong | dense | 399.8 | 20 | yes |
+| Strong | hybrid | 792.5 | 20 | yes |
+| Bounded | dense | 5.4 | 20 | yes |
+| Bounded | hybrid | 9.6 | 20 | yes |
+| Session | dense | 5.8 | 20 | yes |
+| Session | hybrid | 9.2 | 20 | yes |
+| Eventually | dense | 2.8 | 20 | yes |
+| Eventually | hybrid | 6.0 | 20 | yes |
 
 ## Main comparison
 
 | DB | Mode | Recall@1 | Recall@5 | MRR@10 | Search p50 (ms) | Search p95 (ms) | Ingest (s) | RAM idle (MiB) | RAM peak (MiB) |
 |---|---|---|---|---|---|---|---|---|---|
-| qdrant | dense | 0.500 | 0.700 | 0.599 | 5.1 | 6.2 | 0.78 | 141 | 289 |
-| qdrant | hybrid | 0.450 | 0.750 | 0.580 | 10.1 | 14.7 | 0.78 | 141 | 289 |
-| milvus | dense | 0.500 | 0.700 | 0.599 | 399.6 | 449.7 | 5.62 | 535 | 746 |
-| milvus | hybrid | 0.450 | 0.750 | 0.580 | 797.6 | 1007.4 | 5.62 | 535 | 746 |
+| qdrant | dense | 0.500 | 0.700 | 0.599 | 5.1 | 6.6 | 0.74 | 142 | 202 |
+| qdrant | hybrid | 0.450 | 0.750 | 0.580 | 10.6 | 13.6 | 0.74 | 142 | 202 |
+| milvus | dense | 0.500 | 0.700 | 0.599 | 3.4 | 4.9 | 5.36 | 594 | 666 |
+| milvus | hybrid | 0.450 | 0.750 | 0.580 | 8.5 | 12.3 | 5.36 | 594 | 666 |
 
 Ingest time and RAM are per DB (same value for both modes). Latency: 3 runs × 20 questions per DB × mode, timing only the store search call (incl. fusion for hybrid). RAM: docker stats, sum of the DB's containers (qdrant: qdrant; milvus: milvus+etcd+minio); idle = median of 3 samples after ingest+indexing settled; peak = max sample during ingest and search (~1-2 s sampling interval, short spikes can be missed).
 

@@ -9,7 +9,12 @@ from app.adapters import STORE_NAMES, make_store
 from app.core.config import get_settings
 from app.domain.models import SearchFilters
 from app.services.embedder import make_bge_m3_encoder
-from app.services.ingest import EmbeddingsNotReadyError, ingest, load_prepared
+from app.services.ingest import (
+    EmbeddingsNotReadyError,
+    ingest,
+    load_prepared,
+    wait_until_indexed,
+)
 
 pytestmark = pytest.mark.integration
 
@@ -46,6 +51,7 @@ def store(request, settings, prepared):
         pytest.skip(f"{request.param} not reachable: {exc}")
     chunks, embeddings = prepared
     ingest(s, chunks, embeddings)
+    assert wait_until_indexed(s)[0], s.index_report().notes
     yield s
     s.drop()
 
@@ -58,6 +64,7 @@ def test_reingest_does_not_duplicate(store, prepared) -> None:
     chunks, embeddings = prepared
     ingest(store, chunks, embeddings)
     assert store.count() == len(chunks)
+    assert wait_until_indexed(store)[0], store.index_report().notes
 
 
 def test_dense_search_finds_expected_article(store, settings, prepared, query_vectors) -> None:

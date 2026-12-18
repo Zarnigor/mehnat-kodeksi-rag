@@ -13,8 +13,6 @@ from app.domain.ranking import dedupe_top_k, rrf_fuse
 DENSE = "dense"
 SPARSE = "sparse"
 OUTPUT_FIELDS = ["article_no", "article_key", "title", "url", "text"]
-# Read consistency for searches. "Strong" waits for a timestamp sync on every call.
-SEARCH_CONSISTENCY = "Strong"
 
 
 class MilvusStore:
@@ -112,7 +110,7 @@ class MilvusStore:
             limit=self.s.candidate_k,
             search_params=params,
             output_fields=OUTPUT_FIELDS,
-            consistency_level=SEARCH_CONSISTENCY,
+            consistency_level=self.s.milvus_consistency_level,
         )
         return [
             SearchHit(
