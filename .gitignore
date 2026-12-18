@@ -23,3 +23,4 @@ env/
 
 # Embedding cache (regenerated automatically)
 results/cache/
+data/embeddings.npz

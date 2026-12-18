@@ -1,1 +1,125 @@
-"""Placeholder for app.services.ingest (implemented in a later phase)."""
+"""Load, validate and chunk the Labor Code articles."""
+
+import json
+from collections import Counter
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from app.domain.models import Article, Chunk
+
+TokenCounter = Callable[[str], int]
+
+
+class DataValidationError(ValueError):
+    """Raised when the source data has duplicate ids or empty texts."""
+
+
+@dataclass(frozen=True)
+class ValidationReport:
+    """Result of validating a list of articles."""
+
+    total: int
+    duplicate_ids: list[str] = field(default_factory=list)
+    duplicate_article_nos: list[int] = field(default_factory=list)
+    missing_article_nos: list[int] = field(default_factory=list)
+    empty_text_ids: list[str] = field(default_factory=list)
+
+    @property
+    def errors(self) -> list[str]:
+        """Return fatal problems (duplicate ids, empty texts)."""
+        errors = []
+        if self.duplicate_ids:
+            errors.append(f"duplicate ids: {self.duplicate_ids}")
+        if self.empty_text_ids:
+            errors.append(f"empty texts: {self.empty_text_ids}")
+        return errors
+
+    def raise_for_errors(self) -> None:
+        """Raise DataValidationError if there are fatal problems."""
+        if self.errors:
+            raise DataValidationError("; ".join(self.errors))
+
+
+def load_articles(path: Path) -> list[Article]:
+    """Read articles from a JSONL file, validating every row's schema."""
+    articles: list[Article] = []
+    with path.open(encoding="utf-8") as fh:
+        for line_no, line in enumerate(fh, start=1):
+            if not line.strip():
+                continue
+            try:
+                articles.append(Article.model_validate(json.loads(line)))
+            except ValueError as exc:
+                raise DataValidationError(f"{path}:{line_no}: {exc}") from exc
+    return articles
+
+
+def validate_articles(articles: Iterable[Article]) -> ValidationReport:
+    """Check ids, article numbers and texts.
+
+    Duplicate ids and empty texts are fatal. Duplicate article numbers (e.g. article 8-1
+    stored as 8) and gaps in the 1..max sequence are only reported.
+    """
+    items = list(articles)
+    id_counts = Counter(a.id for a in items)
+    no_counts = Counter(a.article_no for a in items)
+    present = set(no_counts)
+    missing = [n for n in range(1, max(present) + 1) if n not in present] if present else []
+    return ValidationReport(
+        total=len(items),
+        duplicate_ids=sorted(i for i, c in id_counts.items() if c > 1),
+        duplicate_article_nos=sorted(n for n, c in no_counts.items() if c > 1),
+        missing_article_nos=missing,
+        empty_text_ids=[a.id for a in items if not a.text.strip()],
+    )
+
+
+def _split_paragraphs(text: str, max_tokens: int, count: TokenCounter) -> list[str]:
+    """Greedily pack consecutive paragraphs into parts of at most max_tokens.
+
+    A single paragraph longer than max_tokens is kept whole (never cut mid-paragraph).
+    """
+    parts: list[list[str]] = []
+    current: list[str] = []
+    current_tokens = 0
+    for para in (p.strip() for p in text.split("\n")):
+        if not para:
+            continue
+        tokens = count(para)
+        if current and current_tokens + tokens > max_tokens:
+            parts.append(current)
+            current, current_tokens = [], 0
+        current.append(para)
+        current_tokens += tokens
+    if current:
+        parts.append(current)
+    return ["\n".join(p) for p in parts]
+
+
+def chunk_article(article: Article, max_tokens: int, count: TokenCounter) -> list[Chunk]:
+    """Return one chunk per article, or one per paragraph group if it exceeds max_tokens."""
+    text = article.text.strip()
+    parts = [text] if count(text) <= max_tokens else _split_paragraphs(text, max_tokens, count)
+    single = len(parts) == 1
+    return [
+        Chunk(
+            id=article.id if single else f"{article.id}#{i}",
+            article_no=article.article_no,
+            chunk_index=i,
+            text=part,
+            chapter=article.chapter,
+            section=article.section,
+            title=article.title,
+            url=article.url,
+            version_date=article.version_date,
+        )
+        for i, part in enumerate(parts)
+    ]
+
+
+def chunk_articles(
+    articles: Iterable[Article], max_tokens: int, count: TokenCounter
+) -> list[Chunk]:
+    """Chunk all articles, preserving order."""
+    return [c for a in articles for c in chunk_article(a, max_tokens, count)]

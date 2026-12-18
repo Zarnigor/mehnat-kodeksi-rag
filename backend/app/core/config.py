@@ -35,6 +35,13 @@ class Settings(BaseSettings):
     dense_dim: int = 1024
     max_chunk_tokens: int = 2000
 
+    # Data and embeddings
+    embed_model: str = "BAAI/bge-m3"
+    embed_batch_size: int = 16
+    embed_max_length: int = 8192
+    articles_path: Path = REPO_ROOT / "data" / "labor_code_uz.jsonl"
+    embeddings_path: Path = REPO_ROOT / "data" / "embeddings.npz"
+
     # LLM (used in a later phase)
     llm_provider: str = "anthropic"
     anthropic_api_key: str = Field(default="", repr=False)

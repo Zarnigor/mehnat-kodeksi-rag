@@ -1,0 +1,3 @@
+{"id": "q1", "question": "Ishga olayotganda sinov muddati qancha bo'lishi mumkin?", "expected_article_nos": [130]}
+{"id": "q2", "question": "Haftasiga necha soat ishlash normal hisoblanadi?", "expected_article_nos": [182]}
+{"id": "q3", "question": "Template row: replace with a real question.", "expected_article_nos": [1]}
