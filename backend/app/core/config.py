@@ -3,10 +3,13 @@
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
+
+
+DEFAULT_LLM_MODELS = {"gemini": "gemini-2.5-flash", "anthropic": "claude-sonnet-5-5"}
 
 
 class Settings(BaseSettings):
@@ -54,19 +57,39 @@ class Settings(BaseSettings):
     eval_questions_path: Path = REPO_ROOT / "data" / "eval_questions.jsonl"
     embeddings_path: Path = REPO_ROOT / "data" / "embeddings.npz"
 
-    # LLM
-    llm_provider: str = "anthropic"
-    llm_model: str = "claude-sonnet-5-5"
+    # LLM. LLM_MODEL must be a model of the selected provider; empty = that provider's default.
+    llm_provider: Literal["anthropic", "gemini"] = "gemini"
+    llm_model: str = ""
     llm_max_tokens: int = 4096
-    # Thinking depth; empty string omits the parameter (needed for models without effort).
+    # Anthropic only: thinking depth; empty string omits the parameter.
     llm_effort: str = "low"
-    # Server-side refusal fallback ("default" mode); a no-op on models without support.
+    # Anthropic only: server-side refusal fallback ("default" mode).
     llm_fallbacks: bool = True
     anthropic_api_key: str = Field(default="", repr=False)
+    gemini_api_key: str = Field(default="", repr=False)
 
     # API
     frontend_origin: str = "http://localhost:3000"
     max_top_k: int = 20
+
+    @model_validator(mode="after")
+    def _default_model_for_provider(self) -> "Settings":
+        """Fill LLM_MODEL from the provider when unset, so provider and model always match."""
+        if not self.llm_model:
+            self.llm_model = DEFAULT_LLM_MODELS[self.llm_provider]
+        return self
+
+    @property
+    def llm_key_name(self) -> str:
+        """Return the env var holding the active provider's API key."""
+        return {"anthropic": "ANTHROPIC_API_KEY", "gemini": "GEMINI_API_KEY"}[self.llm_provider]
+
+    @property
+    def llm_api_key(self) -> str:
+        """Return the active provider's API key ('' if not set)."""
+        return {"anthropic": self.anthropic_api_key, "gemini": self.gemini_api_key}[
+            self.llm_provider
+        ]
 
     @property
     def qdrant_url(self) -> str:

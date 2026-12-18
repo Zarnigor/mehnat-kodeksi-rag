@@ -40,8 +40,7 @@ class Services:
 
 def build_services(settings: Settings) -> Services:
     """Create real services: load the embedder once, build stores lazily, LLM if keyed."""
-    from app.adapters import make_store
-    from app.adapters.anthropic_llm import AnthropicLLM
+    from app.adapters import make_llm, make_store
     from app.services.embedder import QueryEmbedder, make_bge_m3_encoder
 
     embedder = QueryEmbedder(
@@ -58,7 +57,7 @@ def build_services(settings: Settings) -> Services:
         return cache[name]
 
     retriever = Retriever(get_store, embedder)
-    llm = AnthropicLLM(settings) if settings.anthropic_api_key else None
+    llm = make_llm(settings)
     return Services(settings, retriever, RagService(retriever, llm, settings), llm)
 
 
@@ -156,6 +155,7 @@ def create_app(services: Services | None = None) -> FastAPI:
         llm = {
             "provider": s.settings.llm_provider,
             "model": s.settings.llm_model,
+            "api_key_env": s.settings.llm_key_name,
             "configured": s.llm is not None,
         }
         ok = all(d["status"] == "ok" for d in dbs.values()) and llm["configured"]

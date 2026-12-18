@@ -101,7 +101,8 @@ class RagService:
         once and share it. Latency: embed + retrieval (DB only) + llm = total.
         """
         if self.llm is None:
-            raise LLMNotConfiguredError("ANTHROPIC_API_KEY is not set")
+            key, provider = self.settings.llm_key_name, self.settings.llm_provider
+            raise LLMNotConfiguredError(f"{key} is not set (LLM_PROVIDER={provider})")
         emb, embed_ms = embedding or self.retriever.embed(question)
         retrieved = self.retriever.search(db, mode, emb, top_k)
         hits = retrieved.hits

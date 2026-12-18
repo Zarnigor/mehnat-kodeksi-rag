@@ -121,7 +121,7 @@ export function describeError(err: unknown): string {
   }
   switch (err.code) {
     case "llm_not_configured":
-      return "LLM sozlanmagan: serverda ANTHROPIC_API_KEY kiritilmagan.";
+      return `LLM sozlanmagan: serverda API kalit kiritilmagan (${err.message}).`;
     case "llm_error":
       return `LLM xatosi: ${err.message}`;
     case "all_vector_stores_unavailable":

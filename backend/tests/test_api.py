@@ -53,8 +53,9 @@ def test_health_ok(make_client) -> None:
     assert body["status"] == "ok"
     assert body["databases"]["qdrant"] == {"status": "ok", "count": 2}
     assert body["llm"] == {
-        "provider": "anthropic",
-        "model": "claude-sonnet-5-5",
+        "provider": "gemini",
+        "model": "gemini-2.5-flash",
+        "api_key_env": "GEMINI_API_KEY",
         "configured": True,
     }
 
