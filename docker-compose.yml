@@ -1,74 +1,86 @@
-name: mehnat-kodeksi-bench
+name: mehnat-kodeksi-rag
 
 services:
   # ---------- Qdrant ----------
   qdrant:
-    image: qdrant/qdrant:v1.13.4
-    ports: ["6333:6333", "6334:6334"]
-    volumes: [qdrant_data:/qdrant/storage]
+    image: qdrant/qdrant:${QDRANT_IMAGE_TAG:-v1.13.4}
+    ports:
+      - "${QDRANT_HTTP_PORT:-6333}:6333"
+      - "${QDRANT_GRPC_PORT:-6334}:6334"
+    volumes:
+      - qdrant_data:/qdrant/storage
     healthcheck:
       test: ["CMD-SHELL", "bash -c ':> /dev/tcp/127.0.0.1/6333' || exit 1"]
       interval: 10s
+      timeout: 5s
       retries: 10
+      start_period: 10s
 
-  # ---------- Weaviate (BYO vectors, built-in BM25 for hybrid) ----------
-  weaviate:
-    image: cr.weaviate.io/semitechnologies/weaviate:1.28.4
-    ports: ["8080:8080", "50051:50051"]
-    environment:
-      QUERY_DEFAULTS_LIMIT: 25
-      AUTHENTICATION_ANONYMOUS_ACCESS_ENABLED: "true"
-      PERSISTENCE_DATA_PATH: /var/lib/weaviate
-      DEFAULT_VECTORIZER_MODULE: none
-      ENABLE_MODULES: ""
-      CLUSTER_HOSTNAME: node1
-    volumes: [weaviate_data:/var/lib/weaviate]
+  # ---------- Milvus standalone dependencies ----------
+  etcd:
+    image: quay.io/coreos/etcd:${ETCD_IMAGE_TAG:-v3.5.18}
+    command: >
+      etcd
+      -advertise-client-urls=http://etcd:2379
+      -listen-client-urls=http://0.0.0.0:2379
+      --data-dir=/etcd
+      --quota-backend-bytes=4294967296
+      --auto-compaction-mode=revision
+      --auto-compaction-retention=1000
+    volumes:
+      - etcd_data:/etcd
     healthcheck:
-      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8080/v1/.well-known/ready"]
+      test: ["CMD", "etcdctl", "endpoint", "health"]
       interval: 10s
+      timeout: 5s
       retries: 10
 
-  # ---------- Milvus standalone: embedded etcd + local storage (no MinIO) ----------
+  minio:
+    # Official minio/minio images are no longer published on Docker Hub; use the Bitnami archive.
+    image: bitnamilegacy/minio:${MINIO_IMAGE_TAG:-2025.7.23}
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:-minioadmin}
+    ports:
+      - "${MINIO_API_PORT:-9000}:9000"
+      - "${MINIO_CONSOLE_PORT:-9001}:9001"
+    volumes:
+      - minio_data:/bitnami/minio/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # ---------- Milvus standalone ----------
   milvus:
-    image: milvusdb/milvus:v2.5.6
+    image: milvusdb/milvus:${MILVUS_IMAGE_TAG:-v2.5.6}
     command: ["milvus", "run", "standalone"]
     security_opt: ["seccomp:unconfined"]
     environment:
-      ETCD_USE_EMBED: "true"
-      ETCD_DATA_DIR: /var/lib/milvus/etcd
-      ETCD_CONFIG_PATH: /milvus/configs/embedEtcd.yaml
-      COMMON_STORAGETYPE: local
-    ports: ["19530:19530", "9091:9091"]
+      ETCD_ENDPOINTS: etcd:2379
+      MINIO_ADDRESS: minio:9000
+      MINIO_ACCESS_KEY_ID: ${MINIO_ACCESS_KEY:-minioadmin}
+      MINIO_SECRET_ACCESS_KEY: ${MINIO_SECRET_KEY:-minioadmin}
+    ports:
+      - "${MILVUS_PORT:-19530}:19530"
+      - "${MILVUS_HEALTH_PORT:-9091}:9091"
     volumes:
       - milvus_data:/var/lib/milvus
-      - ./docker/milvus/embedEtcd.yaml:/milvus/configs/embedEtcd.yaml:ro
+    depends_on:
+      etcd:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:9091/healthz"]
       interval: 15s
-      start_period: 60s
+      timeout: 10s
       retries: 10
-
-  # ---------- App: ingest + eval ----------
-  app:
-    build: .
-    environment:
-      QDRANT_URL: http://qdrant:6333
-      WEAVIATE_HOST: weaviate
-      WEAVIATE_HTTP_PORT: 8080
-      WEAVIATE_GRPC_PORT: 50051
-      MILVUS_URI: http://milvus:19530
-      DATA_PATH: /data/labor_code_uz.jsonl
-      QUESTIONS_PATH: /data/questions.json
-      TOP_K: 5
-    volumes:
-      - ./data:/data:ro
-      - ./results:/app/results
-    depends_on:
-      qdrant: {condition: service_healthy}
-      weaviate: {condition: service_healthy}
-      milvus: {condition: service_healthy}
+      start_period: 60s
 
 volumes:
   qdrant_data:
-  weaviate_data:
+  etcd_data:
+  minio_data:
   milvus_data:

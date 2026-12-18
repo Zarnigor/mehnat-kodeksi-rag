@@ -1,0 +1,60 @@
+"""Application settings loaded from environment variables and the repo-root .env file."""
+
+from pathlib import Path
+
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+
+
+class Settings(BaseSettings):
+    """Typed settings shared by both vector stores so the comparison stays fair."""
+
+    model_config = SettingsConfigDict(
+        env_file=REPO_ROOT / ".env", env_file_encoding="utf-8", extra="ignore"
+    )
+
+    # Qdrant
+    qdrant_host: str = "localhost"
+    qdrant_http_port: int = 6333
+    qdrant_grpc_port: int = 6334
+
+    # Milvus
+    milvus_host: str = "localhost"
+    milvus_port: int = 19530
+    milvus_health_port: int = 9091
+
+    # Shared index parameters (identical for both DBs)
+    distance_metric: str = "cosine"
+    hnsw_m: int = 16
+    hnsw_ef_construct: int = 200
+    hnsw_ef_search: int = 128
+    rrf_k: int = 60
+    top_k: int = 5
+    dense_dim: int = 1024
+    max_chunk_tokens: int = 2000
+
+    # LLM (used in a later phase)
+    llm_provider: str = "anthropic"
+    anthropic_api_key: str = Field(default="", repr=False)
+
+    @property
+    def qdrant_url(self) -> str:
+        """Return the Qdrant HTTP URL."""
+        return f"http://{self.qdrant_host}:{self.qdrant_http_port}"
+
+    @property
+    def milvus_uri(self) -> str:
+        """Return the Milvus gRPC URI."""
+        return f"http://{self.milvus_host}:{self.milvus_port}"
+
+    @property
+    def milvus_health_url(self) -> str:
+        """Return the Milvus health endpoint URL."""
+        return f"http://{self.milvus_host}:{self.milvus_health_port}/healthz"
+
+
+def get_settings() -> Settings:
+    """Build settings from the current environment."""
+    return Settings()
