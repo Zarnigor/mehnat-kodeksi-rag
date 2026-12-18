@@ -9,7 +9,7 @@ dependencies = [
     "numpy>=2.5.5",
     "pydantic>=2",
     "pydantic-settings>=2.16.4",
-    "pymilvus>=3.0.5",
+    "pymilvus>=2.5,<2.6",
     "qdrant-client>=1.13,<1.14",
 ]
 
@@ -33,3 +33,4 @@ ignore = ["D203", "D213"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+markers = ["integration: needs running Qdrant/Milvus (docker compose up -d) and data/embeddings.npz"]

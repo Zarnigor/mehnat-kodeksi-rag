@@ -32,6 +32,10 @@ class Settings(BaseSettings):
     hnsw_ef_search: int = 128
     rrf_k: int = 60
     top_k: int = 5
+    # Candidates fetched per leg (dense / sparse) before dedupe and fusion; same for both DBs.
+    candidate_k: int = 50
+    collection_name: str = "mehnat_kodeksi"
+    upsert_batch_size: int = 64
     dense_dim: int = 1024
     max_chunk_tokens: int = 2000
 

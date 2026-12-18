@@ -1,1 +1,131 @@
-"""Placeholder for app.adapters.milvus_store (implemented in a later phase)."""
+"""Milvus implementation of the VectorStore port."""
+
+from collections.abc import Sequence
+
+import numpy as np
+from pymilvus import DataType, MilvusClient
+
+from app.core.config import Settings
+from app.domain.models import Chunk, Embedding, SearchHit
+from app.domain.ranking import dedupe_top_k, rrf_fuse
+
+DENSE = "dense"
+SPARSE = "sparse"
+OUTPUT_FIELDS = ["article_no", "title", "url"]
+
+
+class MilvusStore:
+    """Dense + sparse vector fields in one Milvus collection."""
+
+    name = "milvus"
+
+    def __init__(self, settings: Settings, collection: str | None = None) -> None:
+        """Connect to Milvus using the shared settings."""
+        self.s = settings
+        self.collection = collection or settings.collection_name
+        self.client = MilvusClient(uri=settings.milvus_uri, timeout=60)
+
+    def create_collection(self) -> None:
+        """Create schema, HNSW (dense), inverted (sparse + article_no) indexes, then load."""
+        if not self.client.has_collection(self.collection):
+            schema = self.client.create_schema(auto_id=False, enable_dynamic_field=False)
+            schema.add_field("chunk_id", DataType.VARCHAR, is_primary=True, max_length=128)
+            schema.add_field("article_no", DataType.INT64)
+            schema.add_field("chapter", DataType.VARCHAR, max_length=2048)
+            schema.add_field("section", DataType.VARCHAR, max_length=2048)
+            schema.add_field("title", DataType.VARCHAR, max_length=2048)
+            schema.add_field("url", DataType.VARCHAR, max_length=1024)
+            schema.add_field("version_date", DataType.VARCHAR, max_length=32)
+            schema.add_field(DENSE, DataType.FLOAT_VECTOR, dim=self.s.dense_dim)
+            schema.add_field(SPARSE, DataType.SPARSE_FLOAT_VECTOR)
+
+            index = self.client.prepare_index_params()
+            index.add_index(
+                DENSE,
+                index_type="HNSW",
+                metric_type="COSINE",
+                params={"M": self.s.hnsw_m, "efConstruction": self.s.hnsw_ef_construct},
+            )
+            # IP on raw BGE-M3 lexical weights = the same dot product Qdrant uses for sparse.
+            index.add_index(
+                SPARSE,
+                index_type="SPARSE_INVERTED_INDEX",
+                metric_type="IP",
+                params={"drop_ratio_build": 0.0},
+            )
+            index.add_index("article_no", index_type="INVERTED")
+            self.client.create_collection(self.collection, schema=schema, index_params=index)
+        self.client.load_collection(self.collection)
+
+    def upsert(self, chunks: Sequence[Chunk], embeddings: Sequence[Embedding]) -> None:
+        """Upsert rows in batches, then flush so data is sealed and indexed."""
+        rows = [
+            {
+                "chunk_id": c.id,
+                "article_no": c.article_no,
+                "chapter": c.chapter,
+                "section": c.section,
+                "title": c.title,
+                "url": c.url,
+                "version_date": c.version_date,
+                DENSE: e.dense.tolist(),
+                SPARSE: dict(zip(e.sparse_indices.tolist(), e.sparse_values.tolist(), strict=True)),
+            }
+            for c, e in zip(chunks, embeddings, strict=True)
+        ]
+        step = self.s.upsert_batch_size
+        for i in range(0, len(rows), step):
+            self.client.upsert(self.collection, data=rows[i : i + step])
+        self.client.flush(self.collection)
+
+    def _search(self, query: list[float] | dict[int, float], field: str) -> list[SearchHit]:
+        """Run one ANN search and map results to SearchHits."""
+        params = (
+            {"metric_type": "COSINE", "params": {"ef": self.s.hnsw_ef_search}}
+            if field == DENSE
+            else {"metric_type": "IP", "params": {"drop_ratio_search": 0.0}}
+        )
+        res = self.client.search(
+            self.collection,
+            data=[query],
+            anns_field=field,
+            limit=self.s.candidate_k,
+            search_params=params,
+            output_fields=OUTPUT_FIELDS,
+            consistency_level="Strong",
+        )
+        return [
+            SearchHit(
+                chunk_id=h["chunk_id"],  # pymilvus 2.5 keys the pk by field name, not "id"
+                article_no=h["entity"]["article_no"],
+                title=h["entity"]["title"],
+                url=h["entity"]["url"],
+                score=h["distance"],
+            )
+            for h in res[0]
+        ]
+
+    def search_dense(self, dense: np.ndarray, top_k: int) -> list[SearchHit]:
+        """Dense cosine search, deduped by article_no."""
+        return dedupe_top_k(self._search(dense.tolist(), DENSE), top_k)
+
+    def search_hybrid(
+        self, dense: np.ndarray, sparse: tuple[np.ndarray, np.ndarray], top_k: int
+    ) -> list[SearchHit]:
+        """Dense + sparse legs fused in our code with RRF (same as the Qdrant adapter)."""
+        idx, val = sparse
+        dense_hits = self._search(dense.tolist(), DENSE)
+        sparse_hits = self._search(dict(zip(idx.tolist(), val.tolist(), strict=True)), SPARSE)
+        return dedupe_top_k(rrf_fuse([dense_hits, sparse_hits], self.s.rrf_k), top_k)
+
+    def count(self) -> int:
+        """Exact row count (strong consistency, excludes overwritten rows)."""
+        res = self.client.query(
+            self.collection, output_fields=["count(*)"], consistency_level="Strong"
+        )
+        return int(res[0]["count(*)"])
+
+    def drop(self) -> None:
+        """Delete the collection if it exists."""
+        if self.client.has_collection(self.collection):
+            self.client.drop_collection(self.collection)

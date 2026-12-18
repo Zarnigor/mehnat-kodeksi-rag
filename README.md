@@ -13,3 +13,13 @@ uv run python -m scripts.health_check
 ```
 
 Host ports (override in `.env`): Qdrant 6333/6334, Milvus 19530/9091, MinIO 9000/9001, backend 8000, frontend 3000. etcd is internal only.
+
+## Phase 2–3: data, embeddings, ingest
+
+```bash
+cd backend
+uv run python -m scripts.prepare            # validate, chunk, embed (cached in data/embeddings.npz)
+uv run python -m scripts.ingest --db all    # or --db qdrant / --db milvus; idempotent
+uv run pytest                               # unit + integration (integration needs DBs up)
+uv run pytest -m "not integration"          # unit tests only
+```

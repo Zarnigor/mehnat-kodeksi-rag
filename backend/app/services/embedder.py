@@ -8,18 +8,9 @@ from pathlib import Path
 
 import numpy as np
 
-from app.domain.models import Chunk
+from app.domain.models import Chunk, Embedding
 
 SparseVector = tuple[np.ndarray, np.ndarray]  # (token indices int32, weights float32)
-
-
-@dataclass(frozen=True)
-class Embedding:
-    """Dense (1024-d) and sparse representation of one chunk."""
-
-    dense: np.ndarray
-    sparse_indices: np.ndarray
-    sparse_values: np.ndarray
 
 
 @dataclass(frozen=True)

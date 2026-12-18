@@ -1,12 +1,18 @@
 """Load, validate and chunk the Labor Code articles."""
 
 import json
+import time
 from collections import Counter
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import TYPE_CHECKING
 
-from app.domain.models import Article, Chunk
+from app.domain.models import Article, Chunk, Embedding
+
+if TYPE_CHECKING:
+    from app.core.config import Settings
+    from app.ports.vector_store import VectorStore
 
 TokenCounter = Callable[[str], int]
 
@@ -123,3 +129,40 @@ def chunk_articles(
 ) -> list[Chunk]:
     """Chunk all articles, preserving order."""
     return [c for a in articles for c in chunk_article(a, max_tokens, count)]
+
+
+class EmbeddingsNotReadyError(RuntimeError):
+    """Raised when the embedding cache is missing or out of date for the current chunks."""
+
+
+def load_prepared(settings: "Settings") -> tuple[list[Chunk], list[Embedding]]:
+    """Rebuild chunks from source data and pair them with their cached embeddings.
+
+    Never embeds: if any chunk has no cached embedding with a matching text hash,
+    raise and ask for scripts/prepare.py to be run first.
+    """
+    from app.services.embedder import EmbeddingCache, make_token_counter, text_hash
+
+    articles = load_articles(settings.articles_path)
+    validate_articles(articles).raise_for_errors()
+    chunks = chunk_articles(
+        articles, settings.max_chunk_tokens, make_token_counter(settings.embed_model)
+    )
+    cached = EmbeddingCache(settings.embeddings_path, settings.embed_model).load()
+    stale = [
+        c.id for c in chunks if c.id not in cached or cached[c.id][0] != text_hash(c.embed_text)
+    ]
+    if stale:
+        raise EmbeddingsNotReadyError(
+            f"{len(stale)} chunks lack up-to-date embeddings (e.g. {stale[:3]}); "
+            "run scripts/prepare.py first"
+        )
+    return chunks, [cached[c.id][1] for c in chunks]
+
+
+def ingest(store: "VectorStore", chunks: Sequence[Chunk], embeddings: Sequence[Embedding]) -> float:
+    """Create the collection if needed and upsert all chunks; return elapsed seconds."""
+    start = time.perf_counter()
+    store.create_collection()
+    store.upsert(chunks, embeddings)
+    return time.perf_counter() - start

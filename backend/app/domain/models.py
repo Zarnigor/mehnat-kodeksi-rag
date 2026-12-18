@@ -1,5 +1,8 @@
 """Domain models shared by ingestion, embedding and (later) the vector stores."""
 
+from dataclasses import dataclass
+
+import numpy as np
 from pydantic import BaseModel, ConfigDict, Field
 
 
@@ -40,3 +43,24 @@ class Chunk(BaseModel):
     def embed_text(self) -> str:
         """Return the exact string that is embedded (title + text)."""
         return f"{self.title}\n{self.text}"
+
+
+class SearchHit(BaseModel):
+    """One search result returned by a vector store."""
+
+    model_config = ConfigDict(frozen=True)
+
+    chunk_id: str
+    article_no: int
+    title: str
+    url: str
+    score: float
+
+
+@dataclass(frozen=True)
+class Embedding:
+    """Dense (1024-d) and sparse (token id -> weight) representation of one text."""
+
+    dense: np.ndarray
+    sparse_indices: np.ndarray
+    sparse_values: np.ndarray
