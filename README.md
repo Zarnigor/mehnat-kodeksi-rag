@@ -57,3 +57,15 @@ uv run python -m scripts.evaluate --db milvus --mode hybrid --runs 5 --top-k 10
 
 Re-ingests fresh collections, runs fairness checks (aborts if any fails), then writes
 `results/raw.json` (every run) and `results/report.md`.
+
+## Run everything in Docker
+
+```bash
+cp .env.example .env            # set ANTHROPIC_API_KEY for answers
+docker compose up -d --build    # DBs, backend (:8000), frontend (:3000)
+```
+
+The first backend start downloads bge-m3 (~4 GB) into the `hf_cache` volume (~5 min); later
+starts load it from there (~15 s). The backend image installs the CPU build of torch.
+If the DBs are empty, ingest once: `docker compose exec backend python -m scripts.ingest`
+(needs `data/embeddings.npz`, created on the host by `uv run python -m scripts.prepare`).
