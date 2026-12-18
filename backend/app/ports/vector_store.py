@@ -22,7 +22,7 @@ class VectorStore(Protocol):
         ...
 
     def search_dense(self, dense: np.ndarray, top_k: int) -> list[SearchHit]:
-        """Return the top_k articles by dense cosine similarity (deduped by article_no)."""
+        """Return the top_k articles by dense cosine similarity (deduped by article_key)."""
         ...
 
     def search_hybrid(

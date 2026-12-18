@@ -16,6 +16,9 @@ class Article(BaseModel):
     section: str
     chapter: str
     article_no: int
+    article_key: str = Field(
+        description="Article number as written in the source, incl. suffix: '8', '8-1'."
+    )
     title: str
     text: str
     url: str
@@ -30,6 +33,7 @@ class Chunk(BaseModel):
 
     id: str = Field(description="Article id, or '<article id>#<n>' for split articles.")
     article_no: int
+    article_key: str
     chunk_index: int = 0
     text: str
     # Payload fields shared by both vector stores.
@@ -52,6 +56,7 @@ class SearchHit(BaseModel):
 
     chunk_id: str
     article_no: int
+    article_key: str
     title: str
     url: str
     text: str
@@ -65,3 +70,13 @@ class Embedding:
     dense: np.ndarray
     sparse_indices: np.ndarray
     sparse_values: np.ndarray
+
+
+class EvalQuestion(BaseModel):
+    """One evaluation question with the article keys that answer it."""
+
+    model_config = ConfigDict(frozen=True)
+
+    id: str
+    question: str
+    expected_article_keys: list[str] = Field(min_length=1)

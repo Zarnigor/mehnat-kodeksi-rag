@@ -25,7 +25,8 @@ def main() -> int:
 
     print(f"Articles:               {report.total}")
     print(f"Duplicate ids:          {report.duplicate_ids or 'none'}")
-    print(f"Duplicate article_nos:  {report.duplicate_article_nos or 'none'} (warning only)")
+    print(f"Duplicate article_keys: {report.duplicate_article_keys or 'none'}")
+    print(f"Suffixed articles:      {report.suffixed_article_keys or 'none'}")
     print(f"Missing article_nos:    {report.missing_article_nos or 'none'}")
     print(f"Empty texts:            {report.empty_text_ids or 'none'}")
     try:
@@ -36,7 +37,7 @@ def main() -> int:
 
     count = make_token_counter(s.embed_model)
     chunks = chunk_articles(articles, s.max_chunk_tokens, count)
-    split = sorted({c.article_no for c in chunks if c.chunk_index > 0})
+    split = sorted({c.article_key for c in chunks if c.chunk_index > 0})
     max_tokens = max(count(c.text) for c in chunks)
     print(f"Chunks:                 {len(chunks)} (split articles: {len(split)} {split or ''})")
     print(f"Max chunk tokens:       {max_tokens}")

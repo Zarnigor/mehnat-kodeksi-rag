@@ -6,8 +6,8 @@ from app.services.embedder import EmbeddingCache, embed_chunks
 
 def chunk(id_: str, text: str) -> Chunk:
     return Chunk(
-        id=id_, article_no=1, text=text, chapter="C", section="S", title="T", url="u",
-        version_date="2026-01-01",
+        id=id_, article_no=1, article_key="1", text=text, chapter="C", section="S",
+        title="T", url="u", version_date="2026-01-01",
     )  # fmt: skip
 
 

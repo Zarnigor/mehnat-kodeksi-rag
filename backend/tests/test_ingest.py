@@ -1,3 +1,5 @@
+import json
+
 import pytest
 
 from app.domain.models import Article
@@ -6,6 +8,7 @@ from app.services.ingest import (
     chunk_article,
     chunk_articles,
     load_articles,
+    parse_article_key,
     validate_articles,
 )
 
@@ -15,10 +18,11 @@ def count(text: str) -> int:
     return len(text.split())
 
 
-def make(id_: str, no: int, text: str = "some text") -> Article:
+def make(id_: str, no: int, text: str = "some text", key: str | None = None) -> Article:
     return Article(
-        id=id_, code="MK", section="S", chapter="C", article_no=no, title="T",
-        text=text, url="u", lang="uz", version_date="2026-01-01",
+        id=id_, code="MK", section="S", chapter="C", article_no=no,
+        article_key=key or str(no), title="T", text=text, url="u", lang="uz",
+        version_date="2026-01-01",
     )  # fmt: skip
 
 
@@ -35,10 +39,39 @@ def test_validator_reports_missing_numbers() -> None:
     assert not report.errors
 
 
-def test_validator_duplicate_article_no_is_warning_only() -> None:
-    report = validate_articles([make("a", 1), make("a-1", 1)])
-    assert report.duplicate_article_nos == [1]
+def test_validator_reports_suffixed_articles_without_failing() -> None:
+    report = validate_articles([make("mk-8", 8), make("mk-8-1", 8, key="8-1")])
+    assert report.suffixed_article_keys == ["8-1"]
+    assert report.duplicate_article_keys == []
     report.raise_for_errors()
+
+
+def test_validator_fails_on_duplicate_article_key() -> None:
+    report = validate_articles([make("a", 8, key="8-1"), make("b", 8, key="8-1")])
+    assert report.duplicate_article_keys == ["8-1"]
+    with pytest.raises(DataValidationError, match="duplicate article keys"):
+        report.raise_for_errors()
+
+
+@pytest.mark.parametrize(
+    ("id_", "no", "key"), [("mk-8", 8, "8"), ("mk-8-1", 8, "8-1"), ("mk-130", 130, "130")]
+)
+def test_parse_article_key(id_: str, no: int, key: str) -> None:
+    assert parse_article_key(id_, no) == key
+
+
+@pytest.mark.parametrize(("id_", "no"), [("mk-8-1", 9), ("mk-8a", 8), ("8", 8)])
+def test_parse_article_key_rejects_bad_ids(id_: str, no: int) -> None:
+    with pytest.raises(DataValidationError):
+        parse_article_key(id_, no)
+
+
+def test_load_articles_derives_article_key(tmp_path) -> None:
+    row = make("mk-8-1", 8, key="8-1").model_dump(exclude={"article_key"})
+    path = tmp_path / "a.jsonl"
+    path.write_text(json.dumps(row) + "\n", encoding="utf-8")
+    [article] = load_articles(path)
+    assert (article.article_no, article.article_key) == (8, "8-1")
 
 
 def test_validator_fails_on_duplicate_ids() -> None:
@@ -69,7 +102,7 @@ def test_long_article_split_by_paragraph_keeps_article_no() -> None:
     chunks = chunk_article(make("mk-7", 7, text), 6, count)
     assert [c.id for c in chunks] == ["mk-7#0", "mk-7#1"]
     assert [c.text for c in chunks] == ["a b c\nd e f", "g h i\nj k l"]
-    assert {c.article_no for c in chunks} == {7}
+    assert {(c.article_no, c.article_key) for c in chunks} == {(7, "7")}
     assert all(count(c.text) <= 6 for c in chunks)
 
 

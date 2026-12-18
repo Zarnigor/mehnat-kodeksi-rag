@@ -44,6 +44,7 @@ class Settings(BaseSettings):
     embed_batch_size: int = 16
     embed_max_length: int = 8192
     articles_path: Path = REPO_ROOT / "data" / "labor_code_uz.jsonl"
+    eval_questions_path: Path = REPO_ROOT / "data" / "eval_questions.jsonl"
     embeddings_path: Path = REPO_ROOT / "data" / "embeddings.npz"
 
     # LLM (used in a later phase)

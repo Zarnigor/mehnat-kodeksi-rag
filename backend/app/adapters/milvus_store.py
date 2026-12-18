@@ -11,7 +11,7 @@ from app.domain.ranking import dedupe_top_k, rrf_fuse
 
 DENSE = "dense"
 SPARSE = "sparse"
-OUTPUT_FIELDS = ["article_no", "title", "url", "text"]
+OUTPUT_FIELDS = ["article_no", "article_key", "title", "url", "text"]
 
 
 class MilvusStore:
@@ -31,6 +31,7 @@ class MilvusStore:
             schema = self.client.create_schema(auto_id=False, enable_dynamic_field=False)
             schema.add_field("chunk_id", DataType.VARCHAR, is_primary=True, max_length=128)
             schema.add_field("article_no", DataType.INT64)
+            schema.add_field("article_key", DataType.VARCHAR, max_length=32)
             schema.add_field("chapter", DataType.VARCHAR, max_length=2048)
             schema.add_field("section", DataType.VARCHAR, max_length=2048)
             schema.add_field("title", DataType.VARCHAR, max_length=2048)
@@ -64,6 +65,7 @@ class MilvusStore:
             {
                 "chunk_id": c.id,
                 "article_no": c.article_no,
+                "article_key": c.article_key,
                 "chapter": c.chapter,
                 "section": c.section,
                 "title": c.title,
@@ -100,6 +102,7 @@ class MilvusStore:
             SearchHit(
                 chunk_id=h["chunk_id"],  # pymilvus 2.5 keys the pk by field name, not "id"
                 article_no=h["entity"]["article_no"],
+                article_key=h["entity"]["article_key"],
                 title=h["entity"]["title"],
                 url=h["entity"]["url"],
                 text=h["entity"]["text"],
@@ -109,7 +112,7 @@ class MilvusStore:
         ]
 
     def search_dense(self, dense: np.ndarray, top_k: int) -> list[SearchHit]:
-        """Dense cosine search, deduped by article_no."""
+        """Dense cosine search, deduped by article_key."""
         return dedupe_top_k(self._search(dense.tolist(), DENSE), top_k)
 
     def search_hybrid(

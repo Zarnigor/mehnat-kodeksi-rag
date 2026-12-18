@@ -13,7 +13,8 @@ from app.domain.ranking import dedupe_top_k, rrf_fuse
 DENSE = "dense"
 SPARSE = "sparse"
 PAYLOAD_FIELDS = (
-    "chunk_id", "article_no", "chapter", "section", "title", "url", "version_date", "text"
+    "chunk_id", "article_no", "article_key", "chapter", "section", "title", "url",
+    "version_date", "text",
 )  # fmt: skip
 # Qdrant point ids must be uint64 or UUID: derive a stable UUID from the chunk id.
 _ID_NAMESPACE = uuid.UUID("5b8f0c3e-6a43-4a8e-9a49-2f0e3d1c7a10")
@@ -91,12 +92,13 @@ class QdrantStore:
             using=using,
             limit=self.s.candidate_k,
             search_params=models.SearchParams(hnsw_ef=self.s.hnsw_ef_search, exact=False),
-            with_payload=["chunk_id", "article_no", "title", "url", "text"],
+            with_payload=["chunk_id", "article_no", "article_key", "title", "url", "text"],
         )
         return [
             SearchHit(
                 chunk_id=p.payload["chunk_id"],
                 article_no=p.payload["article_no"],
+                article_key=p.payload["article_key"],
                 title=p.payload["title"],
                 url=p.payload["url"],
                 text=p.payload["text"],
@@ -106,7 +108,7 @@ class QdrantStore:
         ]
 
     def search_dense(self, dense: np.ndarray, top_k: int) -> list[SearchHit]:
-        """Dense cosine search, deduped by article_no."""
+        """Dense cosine search, deduped by article_key."""
         return dedupe_top_k(self._query(dense.tolist(), DENSE), top_k)
 
     def search_hybrid(

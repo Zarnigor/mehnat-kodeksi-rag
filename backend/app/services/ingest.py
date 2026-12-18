@@ -1,6 +1,7 @@
 """Load, validate and chunk the Labor Code articles."""
 
 import json
+import re
 import time
 from collections import Counter
 from collections.abc import Callable, Iterable, Sequence
@@ -18,7 +19,22 @@ TokenCounter = Callable[[str], int]
 
 
 class DataValidationError(ValueError):
-    """Raised when the source data has duplicate ids or empty texts."""
+    """Raised when the source data has duplicate ids/article keys or empty texts."""
+
+
+# Source ids look like "mk-8" or "mk-8-1" (lex.uz article 8, sub-article 8-1).
+_ID_RE = re.compile(r"^[a-z]+-(?P<key>\d+(?:-\d+)*)$")
+
+
+def parse_article_key(article_id: str, article_no: int) -> str:
+    """Extract the article key ("8", "8-1") from a source id and check it against article_no."""
+    match = _ID_RE.match(article_id)
+    if not match:
+        raise DataValidationError(f"cannot parse article key from id {article_id!r}")
+    key = match["key"]
+    if int(key.split("-")[0]) != article_no:
+        raise DataValidationError(f"id {article_id!r} does not match article_no {article_no}")
+    return key
 
 
 @dataclass(frozen=True)
@@ -27,16 +43,19 @@ class ValidationReport:
 
     total: int
     duplicate_ids: list[str] = field(default_factory=list)
-    duplicate_article_nos: list[int] = field(default_factory=list)
+    duplicate_article_keys: list[str] = field(default_factory=list)
+    suffixed_article_keys: list[str] = field(default_factory=list)
     missing_article_nos: list[int] = field(default_factory=list)
     empty_text_ids: list[str] = field(default_factory=list)
 
     @property
     def errors(self) -> list[str]:
-        """Return fatal problems (duplicate ids, empty texts)."""
+        """Return fatal problems (duplicate ids or article keys, empty texts)."""
         errors = []
         if self.duplicate_ids:
             errors.append(f"duplicate ids: {self.duplicate_ids}")
+        if self.duplicate_article_keys:
+            errors.append(f"duplicate article keys: {self.duplicate_article_keys}")
         if self.empty_text_ids:
             errors.append(f"empty texts: {self.empty_text_ids}")
         return errors
@@ -48,34 +67,37 @@ class ValidationReport:
 
 
 def load_articles(path: Path) -> list[Article]:
-    """Read articles from a JSONL file, validating every row's schema."""
+    """Read articles from a JSONL file, validating every row and deriving article_key."""
     articles: list[Article] = []
     with path.open(encoding="utf-8") as fh:
         for line_no, line in enumerate(fh, start=1):
             if not line.strip():
                 continue
             try:
-                articles.append(Article.model_validate(json.loads(line)))
-            except ValueError as exc:
+                row = json.loads(line)
+                row["article_key"] = parse_article_key(row.get("id", ""), row.get("article_no"))
+                articles.append(Article.model_validate(row))
+            except (ValueError, TypeError) as exc:
                 raise DataValidationError(f"{path}:{line_no}: {exc}") from exc
     return articles
 
 
 def validate_articles(articles: Iterable[Article]) -> ValidationReport:
-    """Check ids, article numbers and texts.
+    """Check ids, article keys and texts.
 
-    Duplicate ids and empty texts are fatal. Duplicate article numbers (e.g. article 8-1
-    stored as 8) and gaps in the 1..max sequence are only reported.
+    Duplicate ids, duplicate article keys and empty texts are fatal. Suffixed articles
+    (e.g. 8-1) and gaps in the 1..max article_no sequence are only reported.
     """
     items = list(articles)
     id_counts = Counter(a.id for a in items)
-    no_counts = Counter(a.article_no for a in items)
-    present = set(no_counts)
+    key_counts = Counter(a.article_key for a in items)
+    present = {a.article_no for a in items}
     missing = [n for n in range(1, max(present) + 1) if n not in present] if present else []
     return ValidationReport(
         total=len(items),
         duplicate_ids=sorted(i for i, c in id_counts.items() if c > 1),
-        duplicate_article_nos=sorted(n for n, c in no_counts.items() if c > 1),
+        duplicate_article_keys=sorted(k for k, c in key_counts.items() if c > 1),
+        suffixed_article_keys=[a.article_key for a in items if "-" in a.article_key],
         missing_article_nos=missing,
         empty_text_ids=[a.id for a in items if not a.text.strip()],
     )
@@ -112,6 +134,7 @@ def chunk_article(article: Article, max_tokens: int, count: TokenCounter) -> lis
         Chunk(
             id=article.id if single else f"{article.id}#{i}",
             article_no=article.article_no,
+            article_key=article.article_key,
             chunk_index=i,
             text=part,
             chapter=article.chapter,
