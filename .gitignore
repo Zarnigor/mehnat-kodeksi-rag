@@ -24,3 +24,10 @@ env/
 # Embedding cache (regenerated automatically)
 results/cache/
 data/embeddings.npz
+
+# AI assistant files
+CLAUDE.md
+CLAUDE.local.md
+**/CLAUDE.md
+**/CLAUDE.local.md
+.claude/
