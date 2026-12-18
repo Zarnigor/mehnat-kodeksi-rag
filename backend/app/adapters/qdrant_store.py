@@ -7,7 +7,7 @@ import numpy as np
 from qdrant_client import QdrantClient, models
 
 from app.core.config import Settings
-from app.domain.models import Chunk, Embedding, SearchHit
+from app.domain.models import Chunk, Embedding, SearchFilters, SearchHit
 from app.domain.ranking import dedupe_top_k, rrf_fuse
 
 DENSE = "dense"
@@ -84,12 +84,28 @@ class QdrantStore:
         for i in range(0, len(points), step):
             self.client.upsert(self.collection, points=points[i : i + step], wait=True)
 
-    def _query(self, query: list[float] | models.SparseVector, using: str) -> list[SearchHit]:
+    @staticmethod
+    def _filter(filters: SearchFilters | None) -> models.Filter | None:
+        """Translate domain filters to a Qdrant filter."""
+        if filters is None or filters.article_no is None:
+            return None
+        cond = models.FieldCondition(
+            key="article_no", match=models.MatchValue(value=filters.article_no)
+        )
+        return models.Filter(must=[cond])
+
+    def _query(
+        self,
+        query: list[float] | models.SparseVector,
+        using: str,
+        filters: SearchFilters | None,
+    ) -> list[SearchHit]:
         """Run one ANN query and map points to SearchHits."""
         res = self.client.query_points(
             self.collection,
             query=query,
             using=using,
+            query_filter=self._filter(filters),
             limit=self.s.candidate_k,
             search_params=models.SearchParams(hnsw_ef=self.s.hnsw_ef_search, exact=False),
             with_payload=["chunk_id", "article_no", "article_key", "title", "url", "text"],
@@ -107,18 +123,24 @@ class QdrantStore:
             for p in res.points
         ]
 
-    def search_dense(self, dense: np.ndarray, top_k: int) -> list[SearchHit]:
+    def search_dense(
+        self, dense: np.ndarray, top_k: int, filters: SearchFilters | None = None
+    ) -> list[SearchHit]:
         """Dense cosine search, deduped by article_key."""
-        return dedupe_top_k(self._query(dense.tolist(), DENSE), top_k)
+        return dedupe_top_k(self._query(dense.tolist(), DENSE, filters), top_k)
 
     def search_hybrid(
-        self, dense: np.ndarray, sparse: tuple[np.ndarray, np.ndarray], top_k: int
+        self,
+        dense: np.ndarray,
+        sparse: tuple[np.ndarray, np.ndarray],
+        top_k: int,
+        filters: SearchFilters | None = None,
     ) -> list[SearchHit]:
         """Dense + sparse legs fused in our code with RRF (same as the Milvus adapter)."""
         idx, val = sparse
-        dense_hits = self._query(dense.tolist(), DENSE)
+        dense_hits = self._query(dense.tolist(), DENSE, filters)
         sparse_hits = self._query(
-            models.SparseVector(indices=idx.tolist(), values=val.tolist()), SPARSE
+            models.SparseVector(indices=idx.tolist(), values=val.tolist()), SPARSE, filters
         )
         return dedupe_top_k(rrf_fuse([dense_hits, sparse_hits], self.s.rrf_k), top_k)
 

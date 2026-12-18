@@ -1,6 +1,7 @@
 """BGE-M3 dense + sparse embedding with an on-disk cache keyed by chunk id and text hash."""
 
 import hashlib
+import threading
 import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
@@ -134,3 +135,19 @@ def embed_chunks(
         cache.save([(c.id, hashes[c.id], result[c.id]) for c in chunks])
     stats = EmbedStats(len(chunks) - len(todo), len(todo), time.perf_counter() - start)
     return result, stats
+
+
+class QueryEmbedder:
+    """Embeds single queries with one shared model; a lock serialises concurrent callers."""
+
+    def __init__(self, encoder: Encoder) -> None:
+        """Wrap an encoder (e.g. from make_bge_m3_encoder)."""
+        self._encoder = encoder
+        self._lock = threading.Lock()
+
+    def embed(self, text: str) -> Embedding:
+        """Return the dense + sparse embedding of one query string."""
+        with self._lock:
+            dense, sparse = self._encoder([text])
+        idx, val = sparse[0]
+        return Embedding(dense[0], idx, val)

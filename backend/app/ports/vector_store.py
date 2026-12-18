@@ -5,7 +5,7 @@ from typing import Protocol
 
 import numpy as np
 
-from app.domain.models import Chunk, Embedding, SearchHit
+from app.domain.models import Chunk, Embedding, SearchFilters, SearchHit
 
 
 class VectorStore(Protocol):
@@ -21,12 +21,18 @@ class VectorStore(Protocol):
         """Insert or overwrite chunks by their stable id."""
         ...
 
-    def search_dense(self, dense: np.ndarray, top_k: int) -> list[SearchHit]:
+    def search_dense(
+        self, dense: np.ndarray, top_k: int, filters: SearchFilters | None = None
+    ) -> list[SearchHit]:
         """Return the top_k articles by dense cosine similarity (deduped by article_key)."""
         ...
 
     def search_hybrid(
-        self, dense: np.ndarray, sparse: tuple[np.ndarray, np.ndarray], top_k: int
+        self,
+        dense: np.ndarray,
+        sparse: tuple[np.ndarray, np.ndarray],
+        top_k: int,
+        filters: SearchFilters | None = None,
     ) -> list[SearchHit]:
         """Return the top_k articles by RRF fusion of dense and sparse results."""
         ...

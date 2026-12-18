@@ -47,9 +47,19 @@ class Settings(BaseSettings):
     eval_questions_path: Path = REPO_ROOT / "data" / "eval_questions.jsonl"
     embeddings_path: Path = REPO_ROOT / "data" / "embeddings.npz"
 
-    # LLM (used in a later phase)
+    # LLM
     llm_provider: str = "anthropic"
+    llm_model: str = "claude-opus-5-5"
+    llm_max_tokens: int = 4096
+    # Thinking depth; empty string omits the parameter (needed for models without effort).
+    llm_effort: str = "low"
+    # Server-side refusal fallback ("default" mode); a no-op on models without support.
+    llm_fallbacks: bool = True
     anthropic_api_key: str = Field(default="", repr=False)
+
+    # API
+    frontend_origin: str = "http://localhost:3000"
+    max_top_k: int = 20
 
     @property
     def qdrant_url(self) -> str:

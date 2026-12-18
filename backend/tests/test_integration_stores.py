@@ -7,6 +7,7 @@ import pytest
 
 from app.adapters import STORE_NAMES, make_store
 from app.core.config import get_settings
+from app.domain.models import SearchFilters
 from app.services.embedder import make_bge_m3_encoder
 from app.services.ingest import EmbeddingsNotReadyError, ingest, load_prepared
 
@@ -72,3 +73,11 @@ def test_hybrid_search_finds_expected_article(store, settings, query_vectors) ->
     hits = store.search_hybrid(query_vectors[0], query_vectors[1], settings.top_k)
     assert len(hits) == settings.top_k
     assert EXPECTED_ARTICLE in [h.article_no for h in hits]
+
+
+def test_article_no_filter_is_applied_in_both_dbs(store, settings, query_vectors) -> None:
+    filters = SearchFilters(article_no=8)
+    dense = store.search_dense(query_vectors[0], 5, filters)
+    hybrid = store.search_hybrid(query_vectors[0], query_vectors[1], 5, filters)
+    for hits in (dense, hybrid):
+        assert {h.article_key for h in hits} == {"8", "8-1"}

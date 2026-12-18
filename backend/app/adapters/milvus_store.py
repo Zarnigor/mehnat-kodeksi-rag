@@ -6,7 +6,7 @@ import numpy as np
 from pymilvus import DataType, MilvusClient
 
 from app.core.config import Settings
-from app.domain.models import Chunk, Embedding, SearchHit
+from app.domain.models import Chunk, Embedding, SearchFilters, SearchHit
 from app.domain.ranking import dedupe_top_k, rrf_fuse
 
 DENSE = "dense"
@@ -82,7 +82,19 @@ class MilvusStore:
             self.client.upsert(self.collection, data=rows[i : i + step])
         self.client.flush(self.collection)
 
-    def _search(self, query: list[float] | dict[int, float], field: str) -> list[SearchHit]:
+    @staticmethod
+    def _filter(filters: SearchFilters | None) -> str:
+        """Translate domain filters to a Milvus boolean expression (ints only: no injection)."""
+        if filters is None or filters.article_no is None:
+            return ""
+        return f"article_no == {int(filters.article_no)}"
+
+    def _search(
+        self,
+        query: list[float] | dict[int, float],
+        field: str,
+        filters: SearchFilters | None,
+    ) -> list[SearchHit]:
         """Run one ANN search and map results to SearchHits."""
         params = (
             {"metric_type": "COSINE", "params": {"ef": self.s.hnsw_ef_search}}
@@ -93,6 +105,7 @@ class MilvusStore:
             self.collection,
             data=[query],
             anns_field=field,
+            filter=self._filter(filters),
             limit=self.s.candidate_k,
             search_params=params,
             output_fields=OUTPUT_FIELDS,
@@ -111,17 +124,25 @@ class MilvusStore:
             for h in res[0]
         ]
 
-    def search_dense(self, dense: np.ndarray, top_k: int) -> list[SearchHit]:
+    def search_dense(
+        self, dense: np.ndarray, top_k: int, filters: SearchFilters | None = None
+    ) -> list[SearchHit]:
         """Dense cosine search, deduped by article_key."""
-        return dedupe_top_k(self._search(dense.tolist(), DENSE), top_k)
+        return dedupe_top_k(self._search(dense.tolist(), DENSE, filters), top_k)
 
     def search_hybrid(
-        self, dense: np.ndarray, sparse: tuple[np.ndarray, np.ndarray], top_k: int
+        self,
+        dense: np.ndarray,
+        sparse: tuple[np.ndarray, np.ndarray],
+        top_k: int,
+        filters: SearchFilters | None = None,
     ) -> list[SearchHit]:
         """Dense + sparse legs fused in our code with RRF (same as the Qdrant adapter)."""
         idx, val = sparse
-        dense_hits = self._search(dense.tolist(), DENSE)
-        sparse_hits = self._search(dict(zip(idx.tolist(), val.tolist(), strict=True)), SPARSE)
+        dense_hits = self._search(dense.tolist(), DENSE, filters)
+        sparse_hits = self._search(
+            dict(zip(idx.tolist(), val.tolist(), strict=True)), SPARSE, filters
+        )
         return dedupe_top_k(rrf_fuse([dense_hits, sparse_hits], self.s.rrf_k), top_k)
 
     def count(self) -> int:

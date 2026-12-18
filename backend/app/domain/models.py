@@ -80,3 +80,38 @@ class EvalQuestion(BaseModel):
     id: str
     question: str
     expected_article_keys: list[str] = Field(min_length=1)
+
+
+class SearchFilters(BaseModel):
+    """Optional scalar filters applied inside the vector search (same in both DBs)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    article_no: int | None = None
+
+
+class Source(BaseModel):
+    """A retrieved article returned to the client as a citation source."""
+
+    article_no: int
+    article_key: str
+    title: str
+    url: str
+    score: float
+
+
+class Latency(BaseModel):
+    """Per-request timings in milliseconds. `embed` is shared by both DBs in a comparison."""
+
+    embed: float
+    retrieval: float
+    llm: float
+    total: float
+
+
+class AskResult(BaseModel):
+    """Answer to a question plus the sources it may cite."""
+
+    answer: str
+    sources: list[Source]
+    latency_ms: Latency

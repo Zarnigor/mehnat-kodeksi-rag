@@ -23,3 +23,15 @@ uv run python -m scripts.ingest --db all    # or --db qdrant / --db milvus; idem
 uv run pytest                               # unit + integration (integration needs DBs up)
 uv run pytest -m "not integration"          # unit tests only
 ```
+
+## Phase 4: API
+
+```bash
+# set ANTHROPIC_API_KEY (and optionally LLM_MODEL) in .env, then:
+cd backend && uv run uvicorn app.api.main:app --port 8000
+curl -s localhost:8000/health
+curl -s -X POST localhost:8000/ask -H 'content-type: application/json' \
+  -d '{"question":"Sinov muddati qancha bo'"'"'lishi mumkin?","db":"qdrant","mode":"hybrid","top_k":5}'
+```
+
+Endpoints: `POST /search`, `POST /ask`, `POST /ask/compare`, `GET /health`. The embedding model loads once at startup.
